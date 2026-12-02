@@ -45,7 +45,7 @@ def _write_csv(csv_writer, erps: List[Erp], model: Type[BaseExportMapper], logge
 
 
 def export_schema_to_csv(file_path, erps: List[Erp], model: Type[BaseExportMapper], logger=None):
-    with open(file_path, "w", newline="") as csv_file:
+    with open(file_path, "w", newline="", encoding="utf-8") as csv_file:
         if logger:
             logger(f"Initialisation du csv {file_path}")
         csv_writer = csv.DictWriter(csv_file, fieldnames=model.headers())

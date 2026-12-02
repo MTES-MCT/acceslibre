@@ -23,6 +23,11 @@ ACTIVITIES = [
     "Lycée",
 ]
 
+COLLEGE_LYCEE_ACTIVITIES = [
+    "Collège",
+    "Lycée",
+]
+
 INITIAL_CSV_FILE_HEADERS = [
     "Numéro d'UAI",
     "Appellation officielle",
@@ -71,13 +76,20 @@ class Command(BaseCommand):
         parser.add_argument("input_file", type=str, help="Path to ednat.csv")
         parser.add_argument("--output-file", type=str, default="ednat_acceslibre_matching.csv", help="Output CSV file")
         parser.add_argument("--max-radius-km", type=float, default=0.5, help="Max radius for geo matching (km)")
+        parser.add_argument(
+            "--only-colleges-lycees",
+            action="store_true",
+            help="Only match against Acceslibre ERPs whose activity is Collège or Lycée (EdNat rows are kept as-is)",
+        )
 
-    def search_by_rnb_id(self, rnb_ids=None):
+    def search_by_rnb_id(self, rnb_ids=None, activities=None):
         if not rnb_ids:
             return False
         if not isinstance(rnb_ids, (list, tuple)):
             rnb_ids = [rnb_ids]
         qs = Erp.objects.filter(sources__source="rnb", sources__source_id__in=rnb_ids)
+        if activities:
+            qs = qs.filter(activite__in=activities)
         return qs.all()
 
     def search_by_name_and_postal_code(self, name, postal_code, activities=None, city=None):
@@ -108,16 +120,20 @@ class Command(BaseCommand):
         input_file = options["input_file"]
         output_file = options["output_file"]
         max_radius_km = options["max_radius_km"]
+        only_colleges_lycees = options["only_colleges_lycees"]
 
         nbs = defaultdict(int)
+        activity_names = COLLEGE_LYCEE_ACTIVITIES if only_colleges_lycees else ACTIVITIES
         activities = Activite.objects.annotate(nom_lower=Lower("nom")).filter(
-            nom_lower__in=[a.lower() for a in ACTIVITIES]
+            nom_lower__in=[a.lower() for a in activity_names]
         )
 
         with (
             open(input_file, "r") as infile,
             open(output_file, "w+") as outfile,
         ):
+            total_lines = sum(1 for _ in infile) - 1
+            infile.seek(0)
             reader = csv.DictReader(infile, delimiter=";")
             writer = csv.DictWriter(
                 outfile,
@@ -125,8 +141,8 @@ class Command(BaseCommand):
                 + ["uuid_acceslibre", "nom_acceslibre", "adresse_acceslibre", "methode", "noms_acceslibre_potentiels"],
             )
             writer.writeheader()
-            for nb, line in enumerate(reader, start=0):
-                self.stdout.write(f"Line {nb}/63986")
+            for nb, line in enumerate(reader, start=1):
+                self.stdout.write(f"Line {nb}/{total_lines}")
                 found = self.search_by_name_and_postal_code(
                     line["Appellation officielle"] + " " + line["Dénomination complémentaire ou patronyme"],
                     line["Adresse : code postal"],
@@ -145,7 +161,7 @@ class Command(BaseCommand):
                     writer.writerow(values)
                     continue
 
-                found = self.search_by_rnb_id(line["Identifiants RNB"])
+                found = self.search_by_rnb_id(line["Identifiants RNB"], activities=activities)
                 if found:
                     nbs["found"] += 1
                     nbs["found_with_rnb_id"] += 1
