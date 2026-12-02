@@ -5,7 +5,11 @@
         <div class="fr-fieldset__content">
             <div class="fr-input-group {% if field.errors %}fr-input-group--error{% endif %}">
                 <label class="fr-label" for="{{ field.id_for_label }}">
-                    {{ field.label }}
+                    {% if label_sr_only %}
+                        <span class="fr-sr-only">{{ field.label }}</span>
+                    {% else %}
+                        {{ field.label }}
+                    {% endif %}
                     <span class="fr-hint-text">{{ field.help_text|safe }}</span>
                 </label>
                 {{ field|addclass:"fr-input" }}

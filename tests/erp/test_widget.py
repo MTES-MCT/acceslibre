@@ -27,20 +27,20 @@ def test_get_widget(client, django_assert_max_num_queries):
 @pytest.mark.parametrize(
     "params, headers, expected_lang, expected_text",
     (
-        ({}, {}, "fr", "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr"),
-        ({}, {"HTTP_ACCEPT_LANGUAGE": "en"}, "en", "See all accessibility information on acceslibre.beta.gouv.fr"),
-        ({"lang": "en"}, {}, "en", "See all accessibility information on acceslibre.beta.gouv.fr"),
+        ({}, {}, "fr", "Voir toutes les informations d’accessibilité sur Acceslibre"),
+        ({}, {"HTTP_ACCEPT_LANGUAGE": "en"}, "en", "See all accessibility information on Acceslibre"),
+        ({"lang": "en"}, {}, "en", "See all accessibility information on Acceslibre"),
         (
             {"lang": "fr"},
             {"HTTP_ACCEPT_LANGUAGE": "en"},
             "fr",
-            "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr",
+            "Voir toutes les informations d’accessibilité sur Acceslibre",
         ),
         (
             {"lang": "xx"},
             {"HTTP_ACCEPT_LANGUAGE": "en"},
             "en",
-            "See all accessibility information on acceslibre.beta.gouv.fr",
+            "See all accessibility information on Acceslibre",
         ),
     ),
 )
