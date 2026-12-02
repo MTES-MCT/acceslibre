@@ -31,8 +31,10 @@ INVERSE_CHILDREN_CONSTRAINTS = (
 class Command(BaseCommand):
     help = (
         "Importe les établissements Doctolib (fichier doctolib.csv). "
-        "Complète les ERP déjà rapprochés ou crée les nouveaux, et enregistre "
-        "les identifiants Doctolib et RPPS dans les sources."
+        "Complète les ERP déjà rapprochés (accessibilité vide + sources) ou crée "
+        "les nouveaux (publiés directement), et enregistre les identifiants "
+        "Doctolib et RPPS dans les sources. Les créations sans nom ou sans "
+        "donnée d'accessibilité sont ignorées, ainsi que les doublons de même nom."
     )
 
     def add_arguments(self, parser):
@@ -258,11 +260,67 @@ class Command(BaseCommand):
             ExternalSource.objects.filter(erp=erp, source=source_data["source"]).delete()
             ExternalSource.objects.create(erp_id=erp.pk, **source_data)
 
-    def _save(self, serializer):
+    def _save(self, serializer, **kwargs):
         with reversion.create_revision():
-            erp = serializer.save()
+            erp = serializer.save(**kwargs)
             reversion.set_comment("Import Doctolib")
         return erp
+
+    @classmethod
+    def _multi_erp_groups(cls, records):
+        groups = {}
+        for record in records:
+            doctolib_id = cls._clean(record.get("id docto"))
+            accesslibre_id = cls._clean(record.get("id acceslibre final sans"))
+            if not doctolib_id or not accesslibre_id:
+                continue
+            groups.setdefault(doctolib_id, {}).setdefault(accesslibre_id, record)
+        return {doctolib_id: group for doctolib_id, group in groups.items() if len(group) > 1}
+
+    def _update_existing_erp(self, erp, record, line_number, dry_run, verbose, results):
+        if not erp.has_accessibilite():
+            if dry_run:
+                erp.accessibilite = Accessibilite(erp=erp)
+            else:
+                erp.accessibilite = Accessibilite.objects.create(erp=erp)
+
+        accessibility = self._filter_existing_accessibility(self._accessibilite(record), erp)
+
+        if not accessibility:
+            if not dry_run:
+                with reversion.create_revision():
+                    self._update_sources(erp, self._sources(record))
+                    reversion.set_comment("Import Doctolib")
+            results["updated"] += 1
+            return
+
+        data = self._build_data(record, erp, accessibility)
+
+        serializer = ErpImportSerializer(
+            instance=erp,
+            data=data,
+            ensure_no_duplicate=False,
+            skip_geocoding=False,
+            duplicate_same_name_only=False,
+            context={"enrich_only": True},
+        )
+
+        try:
+            serializer.is_valid(raise_exception=True)
+            if not dry_run:
+                self._save(serializer)
+        except ValidationError as exc:
+            results["in_error"] += 1
+            if verbose:
+                self.stderr.write(f"Ligne {line_number} (ERP #{erp.pk}) : {exc}")
+            return
+        except IntegrityError as exc:
+            results["in_error"] += 1
+            if verbose:
+                self.stderr.write(f"Ligne {line_number} (ERP #{erp.pk}) : {exc}")
+            return
+
+        results["updated"] += 1
 
     def handle(self, *args, **options):
         input_file = options["file"]
@@ -275,22 +333,73 @@ class Command(BaseCommand):
         except FileNotFoundError:
             raise CommandError(f"Le fichier {input_file} est introuvable.")
 
+        total = len(records)
+        self.stdout.write(f"Import Doctolib : {total} ligne(s) à traiter")
+        self.stdout.flush()
+
+        multi_erp_groups = self._multi_erp_groups(records)
+        if multi_erp_groups:
+            erp_count = sum(len(group) for group in multi_erp_groups.values())
+            self.stdout.write(
+                f"Groupes multi-ERP : {len(multi_erp_groups)} id(s) docto, {erp_count} ERP à mettre à jour"
+            )
+            self.stdout.flush()
+        processed_multi = set()
+
         results = {
             "created": 0,
             "updated": 0,
             "skipped_no_name": 0,
+            "skipped_no_access": 0,
             "skipped_no_erp": 0,
             "duplicated": 0,
             "in_error": 0,
         }
 
         for line_number, record in enumerate(records, start=1):
-            accesslibre_id = self._clean(record.get("id acceslibre final sans"))
-            name = self._clean(record.get("Nom"))
+            if line_number == 1 or line_number % 500 == 0:
+                skipped = results["skipped_no_name"] + results["skipped_no_access"] + results["skipped_no_erp"]
+                self.stdout.write(
+                    f"Ligne {line_number}/{total} "
+                    f"(créés: {results['created']}, maj: {results['updated']}, "
+                    f"ignorés: {skipped}, erreurs: {results['in_error']})"
+                )
+                self.stdout.flush()
 
-            if not accesslibre_id and not name:
-                results["skipped_no_name"] += 1
+            doctolib_id = self._clean(record.get("id docto"))
+            if doctolib_id in multi_erp_groups:
+                if doctolib_id in processed_multi:
+                    continue
+                processed_multi.add(doctolib_id)
+                group = multi_erp_groups[doctolib_id]
+                if verbose:
+                    self.stderr.write(f"Ligne {line_number} : groupe multi-ERP {doctolib_id} ({len(group)} ERP)")
+                for accesslibre_id, group_record in group.items():
+                    try:
+                        pk = int(accesslibre_id)
+                    except ValueError:
+                        results["skipped_no_erp"] += 1
+                        if verbose:
+                            self.stderr.write(
+                                f"Ligne {line_number} : identifiant AccesLibre invalide "
+                                f"dans le groupe {doctolib_id} : {accesslibre_id!r}"
+                            )
+                        continue
+
+                    erp = Erp.objects.filter(pk=pk).first()
+                    if not erp:
+                        results["skipped_no_erp"] += 1
+                        if verbose:
+                            self.stderr.write(
+                                f"Ligne {line_number} : aucun ERP avec l'identifiant AccesLibre {pk} "
+                                f"(groupe {doctolib_id})"
+                            )
+                        continue
+
+                    self._update_existing_erp(erp, group_record, line_number, dry_run, verbose, results)
                 continue
+
+            name = self._clean(record.get("Nom"))
 
             erp, error = self._find_existing_erp(record)
             if error:
@@ -299,32 +408,35 @@ class Command(BaseCommand):
                     self.stderr.write(f"Ligne {line_number} ignorée : {error}")
                 continue
 
-            is_update = erp is not None
-            if is_update and not erp.has_accessibilite() and not dry_run:
-                erp.accessibilite = Accessibilite.objects.create(erp=erp)
-
-            accessibility = self._filter_existing_accessibility(self._accessibilite(record), erp)
-
-            if is_update and not accessibility:
-                if not dry_run:
-                    with reversion.create_revision():
-                        self._update_sources(erp, self._sources(record))
-                        reversion.set_comment("Import Doctolib")
-                results["updated"] += 1
+            if erp is not None:
+                self._update_existing_erp(erp, record, line_number, dry_run, verbose, results)
                 continue
 
-            data = self._build_data(record, erp, accessibility)
+            if not name:
+                results["skipped_no_name"] += 1
+                continue
+
+            accessibility = self._filter_existing_accessibility(self._accessibilite(record), None)
+            if not accessibility:
+                results["skipped_no_access"] += 1
+                if verbose:
+                    self.stderr.write(f"Ligne {line_number} ignorée : aucune donnée d'accessibilité")
+                continue
+
+            data = self._build_data(record, None, accessibility)
 
             serializer = ErpImportSerializer(
-                instance=erp,
                 data=data,
-                context={"enrich_only": is_update},
+                ensure_no_duplicate=True,
+                skip_geocoding=True,
+                duplicate_same_name_only=True,
+                context={"enrich_only": False},
             )
 
             try:
                 serializer.is_valid(raise_exception=True)
                 if not dry_run:
-                    erp = self._save(serializer)
+                    self._save(serializer, published=True)
             except ValidationError as exc:
                 if "non_field_errors" in exc.get_codes() and "duplicate" in exc.get_codes()["non_field_errors"]:
                     results["duplicated"] += 1
@@ -339,13 +451,14 @@ class Command(BaseCommand):
                     self.stderr.write(f"Ligne {line_number} : {exc}")
                 continue
 
-            results["updated" if is_update else "created"] += 1
+            results["created"] += 1
 
         self.stdout.write(
             "Import Doctolib terminé :\n"
             f"  - Créés : {results['created']}\n"
             f"  - Mis à jour : {results['updated']}\n"
             f"  - Ignorés (nom vide) : {results['skipped_no_name']}\n"
+            f"  - Ignorés (accessibilité vide) : {results['skipped_no_access']}\n"
             f"  - Ignorés (ERP introuvable) : {results['skipped_no_erp']}\n"
             f"  - Doublons : {results['duplicated']}\n"
             f"  - Erreurs : {results['in_error']}"
