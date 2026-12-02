@@ -6,26 +6,39 @@
 Minimal content of DSFR to apply style on widget
 */
 
+/* Host sites don't load the DSFR: declare Marianne from our static files (served with Access-Control-Allow-Origin: *) */
+@font-face {
+    font-family: "Marianne";
+    src: url("{{ base_url }}{% static 'fonts/Marianne-Regular.woff2' %}") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Marianne";
+    src: url("{{ base_url }}{% static 'fonts/Marianne-Bold.woff2' %}") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :is(.widget-a11y-container, [id^='widget-a11y-container']) .p-0 {
     padding: 0px;
 }
 
 :is(.widget-a11y-container, [id^='widget-a11y-container']) .modal__footer_link {
-    display: flex;
-    justify-content: flex-end;
     margin: 0;
 }
 
 :is(.widget-a11y-container, [id^='widget-a11y-container']) .modal__footer_link a {
-    display: flex;
-    align-items: center;
-    padding: 4px;
-    justify-content: flex-end;
-    gap: 8px;
-    width: fit-content;
     box-shadow: none;
-    color: inherit;
-    margin: 0;
+    color: var(--bf500-plain);
+}
+
+/* logo link of the 404 widget */
+:is(.widget-a11y-container, [id^='widget-a11y-container']) .modal__footer_link a.fr-btn {
+    padding: 4px;
 }
 
 :is(.widget-a11y-container, [id^='widget-a11y-container']) .fr-modal__body {
@@ -152,7 +165,7 @@ font-weight: 700 !important;
     bottom: 0;
     left: 0;
     display: flex;
-    padding: 2.4rem;
+    padding: 1rem;
 }
 
 :is(.widget-a11y-container, [id^='widget-a11y-container']) #dialog[aria-hidden="true"] {
@@ -240,6 +253,7 @@ font-weight: 700 !important;
     display: inline-flex;
     border: none;
     flex-direction: row;
+    font-family: inherit;
     font-size: 1rem;
     font-weight: 500;
     line-height: 1.5rem;
@@ -295,10 +309,37 @@ font-weight: 700 !important;
     background-size: var(--underline-hover-width) calc(var(--underline-thickness) * 2), var(--underline-idle-width) var(--underline-thickness);
     transition: background-size;
     text-decoration: none;
+    /* keeps the external link icon on the same line as the text */
+    white-space: nowrap;
 }
 
 :is(.widget-a11y-container, [id^='widget-a11y-container']) #btn_acceslibre:hover {
     --underline-hover-width: var(--underline-max-width);
+}
+
+:is(.widget-a11y-container, [id^='widget-a11y-container']) #btn_acceslibre:focus-visible {
+    outline: 2px solid #0a76f6;
+    outline-offset: 2px;
+}
+
+/* DSFR external-link-line icon, shown on target="_blank" links */
+:is(.widget-a11y-container, [id^='widget-a11y-container']) #btn_acceslibre::after {
+    content: "";
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0.25rem;
+    vertical-align: calc((0.75em - 1rem) * 0.5);
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 6v2H5v11h11v-5h2v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6Zm11-3v8h-2V6.413l-7.793 7.794-1.414-1.414L17.585 5H13V3h8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 6v2H5v11h11v-5h2v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6Zm11-3v8h-2V6.413l-7.793 7.794-1.414-1.414L17.585 5H13V3h8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+    :is(.widget-a11y-container, [id^='widget-a11y-container']) #btn_acceslibre::after {
+        forced-color-adjust: none;
+        background-color: linktext;
+    }
 }
 
 @media (min-width: 768px) {
@@ -344,6 +385,7 @@ font-weight: 700 !important;
 
     :is(.widget-a11y-container, [id^='widget-a11y-container']) #dialog {
         width: 100% !important;
+        padding: 2.4rem;
     }
 }
 </style>

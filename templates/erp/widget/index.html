@@ -2,8 +2,8 @@
 {% load i18n %}
 {% block modal_content %}
     <div class="fr-modal__content">
-        <h1 class="fr-h4 modal__title">{% translate "Accessibilité" %}</h1>
-        <h2 class="modal__subtitle fr-text--lg">{{ erp.nom }}</h2>
+        <h1 id="dialog-title" class="fr-h4 modal__title">{% translate "Accessibilité" %}</h1>
+        <h2 id="dialog-desc" class="modal__subtitle fr-text--lg">{{ erp.nom }}</h2>
         {% if accessibilite_data %}
             <ul class="p-0">
                 {% for item, data in accessibilite_data.items %}
@@ -24,15 +24,16 @@
                 {% endfor %}
             </ul>
         {% endif %}
+        {% translate "Voir toutes les informations d’accessibilité sur Acceslibre" as link_title %}
+        {% translate "nouvelle fenêtre" as new_window %}
         <p class="modal__footer_link">
-            <a id="btn_acceslibre"
-               href="{{ erp.get_absolute_uri }}"
-               rel="noopener"
-               target="_blank"
-               title="{% translate "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr" %} - {% translate "nouvelle fenêtre" %}"
-               class="fr-text--md btn_acceslibre">
-                {% translate "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr" %}
-            </a>
+            {% blocktranslate trimmed with url=erp.get_absolute_uri %}
+                Voir toutes les informations d’accessibilité sur <a id="btn_acceslibre"
+    href="{{ url }}"
+    rel="noopener"
+    target="_blank"
+    title="{{ link_title }} - {{ new_window }}">Acceslibre</a>
+            {% endblocktranslate %}
         </p>
     </div>
 {% endblock modal_content %}

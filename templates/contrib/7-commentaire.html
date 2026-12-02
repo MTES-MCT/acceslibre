@@ -49,7 +49,7 @@
             <h2 class="fr-text--xl fr-text--bold fr-mb-1w">
                 {% translate "Informations complémentaires et prestations spécifiques" %}
             </h2>
-            {% include "fields/textarea.html" with field=form.commentaire %}
+            {% include "fields/textarea.html" with field=form.commentaire label_sr_only=True %}
         </div>
     </div>
     {% if should_display_group_labels %}

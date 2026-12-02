@@ -306,7 +306,7 @@ PERSONNELS_NON_FORMES = "non-formés"
 PERSONNELS_CHOICES = [
     (PERSONNELS_AUCUN, translate_lazy("Aucun personnel")),
     (PERSONNELS_FORMES, translate_lazy("Personnels sensibilisés ou formés")),
-    (PERSONNELS_NON_FORMES, translate_lazy("Personnels non-formés")),
+    (PERSONNELS_NON_FORMES, translate_lazy("Personnels non-formés (ou formation inconnue)")),
     (None, UNKNOWN),
 ]
 
@@ -1124,7 +1124,7 @@ FIELDS = {
         ),
         "choices": NULLABLE_BOOLEAN_CHOICES,
         "choices_images": (
-            ("/static/img/contrib/chemin-exterieur-entre-trottoire-et-entree-principale.png"),
+            ("/static/img/contrib/chemin_ext.png"),
             ("/static/img/contrib/no.png"),
             ("/static/img/contrib/unknown.png"),
         ),
@@ -1989,6 +1989,11 @@ FIELDS = {
             "La zone d'accueil (guichet d'accueil, caisse, secrétariat, etc) n'est pas visible depuis l'entrée du bâtiment"
         ),
         "help_text_ui_neg_v2": translate_lazy("Accueil éloigné de l'entrée"),
+        "choices_images": (
+            ("/static/img/contrib/accueil_visible.png"),
+            ("/static/img/contrib/no.png"),
+            ("/static/img/contrib/unknown.png"),
+        ),
         "choices": NULLABLE_BOOLEAN_CHOICES,
         "section": SECTION_ACCUEIL,
         "nullable_bool": True,
@@ -2032,7 +2037,7 @@ FIELDS = {
         "label": translate_lazy("Chemin entre l'entrée principale du bâtiment et l'accueil de l'établissement"),
         "help_text": mark_safe(
             translate_lazy(
-                "Une fois l'entrée du bâtiment passée, le chemin jusqu'à l'accueil de l'établissement est t-il de plain-pied, c'est-à-dire sans marche ni ressaut supérieur à 2 centimètres&nbsp;? (attention, plain-pied ne signifie pas plat mais sans rupture brutale de niveau)"
+                "Une fois l'entrée du bâtiment passée, le chemin jusqu'à la zone d'accueil de l'établissement est t-il de plain-pied, c'est-à-dire sans marche ni ressaut supérieur à 2 centimètres&nbsp;? (attention, plain-pied ne signifie pas plat mais sans rupture brutale de niveau)"
             )
         ),
         "help_text_ui": translate_lazy(
@@ -2048,7 +2053,7 @@ FIELDS = {
             (None, UNKNOWN),
         ),
         "choices_images": (
-            ("/static/img/contrib/chemin-sans-rupture-brutale-de-niveau.png"),
+            ("/static/img/contrib/chemin_accueil_plain_pied.png"),
             ("/static/img/contrib/no.png"),
             ("/static/img/contrib/unknown.png"),
         ),
@@ -3318,7 +3323,7 @@ FIELDS = {
         "label": mark_safe(translate_lazy("Autres remarques")),
         "help_text": mark_safe(
             translate_lazy(
-                "Ajoutez ici toute information supplémentaire concernant l'accessibilité du bâtiment ou des prestations spécifiques proposées."
+                "En complément des dispositifs d'accessibilité physique, n'hésitez pas à renseigner toutes les informations qui rendent votre établissement plus inclusif : espaces calmes, modalités d'accueil spécifique, modalité de communication facilitée, personnel sensibilisé à un ou plusieurs troubles (visuel, auditif, TDAH, autisme, dys, du développement intellectuel…)"
             )
         ),
         "help_text_ui": translate_lazy(

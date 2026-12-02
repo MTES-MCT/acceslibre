@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 from django.utils import translation
+from django.utils.html import escape
 
 from erp.models import Accessibilite
 from erp.widget_utils import (
@@ -22,37 +23,70 @@ def test_get_widget(client, django_assert_max_num_queries):
         response = client.get(reverse("widget_erp_uuid", kwargs={"uuid": access.erp.uuid}))
         assert response.status_code == 200
 
+    content = response.content.decode()
+    # the dialog's aria-labelledby / aria-describedby must target existing elements
+    assert 'aria-labelledby="dialog-title"' in content
+    assert 'aria-describedby="dialog-desc"' in content
+    assert 'id="dialog-title"' in content
+    assert f'id="dialog-desc" class="modal__subtitle fr-text--lg">{escape(access.erp.nom)}</h2>' in content
+    # host sites don't load the DSFR: Marianne is declared with absolute URLs to our static files
+    assert 'url("http://testserver/static/fonts/Marianne-Regular.woff2")' in content
+    assert 'url("http://testserver/static/fonts/Marianne-Bold.woff2")' in content
+
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "params, headers, expected_lang, expected_text",
+    "params, headers, expected_lang, expected_text, expected_title",
     (
-        ({}, {}, "fr", "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr"),
-        ({}, {"HTTP_ACCEPT_LANGUAGE": "en"}, "en", "See all accessibility information on acceslibre.beta.gouv.fr"),
-        ({"lang": "en"}, {}, "en", "See all accessibility information on acceslibre.beta.gouv.fr"),
+        (
+            {},
+            {},
+            "fr",
+            "Voir toutes les informations d’accessibilité sur <a",
+            "Voir toutes les informations d’accessibilité sur Acceslibre - nouvelle fenêtre",
+        ),
+        (
+            {},
+            {"HTTP_ACCEPT_LANGUAGE": "en"},
+            "en",
+            "See all accessibility information on <a",
+            "See all accessibility information on Acceslibre - new window",
+        ),
+        (
+            {"lang": "en"},
+            {},
+            "en",
+            "See all accessibility information on <a",
+            "See all accessibility information on Acceslibre - new window",
+        ),
         (
             {"lang": "fr"},
             {"HTTP_ACCEPT_LANGUAGE": "en"},
             "fr",
-            "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr",
+            "Voir toutes les informations d’accessibilité sur <a",
+            "Voir toutes les informations d’accessibilité sur Acceslibre - nouvelle fenêtre",
         ),
         (
             {"lang": "xx"},
             {"HTTP_ACCEPT_LANGUAGE": "en"},
             "en",
-            "See all accessibility information on acceslibre.beta.gouv.fr",
+            "See all accessibility information on <a",
+            "See all accessibility information on Acceslibre - new window",
         ),
     ),
 )
-def test_get_widget_language(client, params, headers, expected_lang, expected_text):
+def test_get_widget_language(client, params, headers, expected_lang, expected_text, expected_title):
     access = AccessibiliteFactory()
 
     response = client.get(reverse("widget_erp_uuid", kwargs={"uuid": access.erp.uuid}), params, **headers)
 
+    content = response.content.decode()
     assert response.status_code == 200
     assert response.headers["Content-Language"] == expected_lang
-    assert f'lang="{expected_lang}"' in response.content.decode()
-    assert expected_text in response.content.decode()
+    assert f'lang="{expected_lang}"' in content
+    assert expected_text in content
+    assert f'title="{expected_title}">Acceslibre</a>' in content
+    assert f'href="{access.erp.get_absolute_uri()}"' in content
 
 
 @pytest.mark.django_db
@@ -61,6 +95,8 @@ def test_get_widget_language_on_404(client):
 
     assert response.headers["Content-Language"] == "en"
     assert 'lang="en"' in response.content.decode()
+    assert '<h1 id="dialog-title" class="fr-h4 modal__title">Accessibility</h1>' in response.content.decode()
+    assert '<p id="dialog-desc">' in response.content.decode()
 
 
 @pytest.mark.django_db

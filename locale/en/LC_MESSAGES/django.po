@@ -1483,8 +1483,8 @@ msgstr "wider than 2 meters"
 msgid "Personnels sensibilisés ou formés"
 msgstr "Staff sensitized or trained"
 
-msgid "Personnels non-formés"
-msgstr "Untrained staff"
+msgid "Personnels non-formés (ou formation inconnue)"
+msgstr "Untrained staff (or training unknown)"
 
 msgid "avec équipement permanent, casques et boîtiers disponibles à l’accueil"
 msgstr "with permanent equipment, helmets and boxes available at the reception"
@@ -2155,8 +2155,8 @@ msgstr "No signage readable and understandable by everyone inside the establishm
 msgid "Chemin entre l'entrée principale du bâtiment et l'accueil de l'établissement"
 msgstr "Pathway between the main entrance of the building and the reception of the facility"
 
-msgid "Une fois l'entrée du bâtiment passée, le chemin jusqu'à l'accueil de l'établissement est t-il de plain-pied, c'est-à-dire sans marche ni ressaut supérieur à 2 centimètres&nbsp;? (attention, plain-pied ne signifie pas plat mais sans rupture brutale de niveau)"
-msgstr "Once you have entered the building, is the path to the reception of the facility ground-level, i.e. without any step or step greater than 2 centimeters? (attention, level does not mean flat, but without a sudden break in level)"
+msgid "Une fois l'entrée du bâtiment passée, le chemin jusqu'à la zone d'accueil de l'établissement est t-il de plain-pied, c'est-à-dire sans marche ni ressaut supérieur à 2 centimètres&nbsp;? (attention, plain-pied ne signifie pas plat mais sans rupture brutale de niveau)"
+msgstr "Once you have entered the building, is the path to the reception area of the facility ground-level, i.e. without any step or step greater than 2 centimeters? (attention, level does not mean flat, but without a sudden break in level)"
 
 msgid "Chemin vers l'accueil de plain pied"
 msgstr "Path to reception on one level"
@@ -2713,8 +2713,8 @@ msgstr "Other brand or label obtained"
 msgid "Autres remarques"
 msgstr "Other remarks"
 
-msgid "Ajoutez ici toute information supplémentaire concernant l'accessibilité du bâtiment ou des prestations spécifiques proposées."
-msgstr "Add here any additional information regarding the accessibility of the building or specific services offered."
+msgid "En complément des dispositifs d'accessibilité physique, n'hésitez pas à renseigner toutes les informations qui rendent votre établissement plus inclusif : espaces calmes, modalités d'accueil spécifique, modalité de communication facilitée, personnel sensibilisé à un ou plusieurs troubles (visuel, auditif, TDAH, autisme, dys, du développement intellectuel…)"
+msgstr "In addition to physical accessibility features, feel free to provide any information that makes your establishment more inclusive: quiet spaces, specific reception arrangements, facilitated communication methods, staff trained in one or more disorders (visual, hearing, ADHD, autism, dys, intellectual development…)"
 
 msgid "Informations supplémentaires concernant l'accessibilité du bâtiment ou des prestations spécifiques proposées"
 msgstr "Additional information about the accessibility of the building or specific services offered"
@@ -6240,8 +6240,12 @@ msgstr "Yes, I accept the transfer"
 msgid "Ajouter cet établissement"
 msgstr "Add this facility"
 
-msgid "Voir toutes les informations d’accessibilité sur acceslibre.beta.gouv.fr"
-msgstr "See all accessibility information on acceslibre.beta.gouv.fr"
+msgid "Voir toutes les informations d’accessibilité sur Acceslibre"
+msgstr "See all accessibility information on Acceslibre"
+
+#, python-format
+msgid "Voir toutes les informations d’accessibilité sur <a id=\"btn_acceslibre\" href=\"%(url)s\" rel=\"noopener\" target=\"_blank\" title=\"%(link_title)s - %(new_window)s\">Acceslibre</a>"
+msgstr "See all accessibility information on <a id=\"btn_acceslibre\" href=\"%(url)s\" rel=\"noopener\" target=\"_blank\" title=\"%(link_title)s - %(new_window)s\">Acceslibre</a>"
 
 msgid "requis"
 msgstr "required"

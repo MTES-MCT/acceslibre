@@ -3,7 +3,8 @@
 {% load i18n %}
 {% block modal_content %}
     <div class="fr-modal__content">
-        <p>
+        <h1 id="dialog-title" class="fr-h4 modal__title">{% translate "Accessibilité" %}</h1>
+        <p id="dialog-desc">
             L'établissement n'a pas été trouvé sur AccesLibre, vous pouvez  <a class="fr-btn fr-btn--contrib"
      href="{{ base_url }}{% url 'contrib_admin_infos' %}?#content">{% translate "Ajouter cet établissement" %}</a>
         </p>
