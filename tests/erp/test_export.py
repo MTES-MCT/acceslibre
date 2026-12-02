@@ -356,16 +356,27 @@ def test_generate_csv_export(mock_boto_client, mock_send_email):
     ErpFactory(nom="Mairie2", with_accessibility=True)
     ErpFactory(nom="Boulangerie", with_accessibility=True)
 
+    uploaded = {}
+
+    def capture_upload(fileobj, bucket, key, ExtraArgs=None, Config=None):
+        uploaded["bucket"] = bucket
+        uploaded["key"] = key
+        uploaded["extra_args"] = ExtraArgs
+        uploaded["body"] = fileobj.read()
+
+    mock_s3.upload_fileobj.side_effect = capture_upload
+
     generate_csv_file(query_params="what=Mairie", user_email="user@example.com", username="User Name")
 
-    put_object_call = mock_s3.put_object.call_args
-    filename = put_object_call[1]["Key"]
+    filename = uploaded["key"]
     now = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     email_hash = hashlib.sha256("user@example.com".encode()).hexdigest()[:10]
     expected_filename = f"export_{now}_{email_hash}.csv"
     assert filename == expected_filename
+    assert uploaded["bucket"] == settings.S3_EXPORT_BUCKET_NAME
+    assert uploaded["extra_args"] == {"ContentType": "text/csv"}
 
-    csv_content = put_object_call[1]["Body"]
+    csv_content = uploaded["body"].decode("utf-8")
     csv_reader = csv.reader(io.StringIO(csv_content))
     header = next(csv_reader)
 

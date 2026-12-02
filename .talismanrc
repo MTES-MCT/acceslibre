@@ -95,8 +95,6 @@ fileignoreconfig:
   checksum: 539ee1e4bf3f743d0e0d6c3702172983cded46e2e8f56ad08d7f70e8c55933aa
 - filename: erp/management/commands/export_to_datagouv.py
   checksum: 09ae1a05fb36a0fadf305ca8056da7ec858d5e748c11aab83789ebab6fc04cd8
-- filename: tests/erp/test_export.py
-  checksum: 6440b8f6fb2589c50ef89a10edd748aa3cf4fa013dedfc5a0fe8f36b385517f6
 - filename: api/authentication.py
   checksum: 3d3fdfaf5cb8f79e38238d2f75b6fef32c2658e6e71fd2752630bb0797c08279
 - filename: compte/admin.py
@@ -157,3 +155,9 @@ fileignoreconfig:
   checksum: d3c86f419766b27fb4ec5335b9780f82b016636db1b446fd143beb832194bee9
 - filename: erp/schema.py
   checksum: 55f065f10ee1bdf9c64e9994a10c7602e6a59ae90144092bc1ddfebe7d7e2683
+- filename: erp/provider/data_es_sports.py
+  checksum: 6d8abe0f7cc444423b019311a9959bc3739ff240bc172228f119c2800ab956a8
+- filename: erp/management/commands/matching_es.py
+  checksum: 8ca32d49bf6a33d0779d4af222389ae4aaacc05e94760bdc81f23c1ea87586d2
+- filename: tests/erp/test_export.py
+  checksum: f87244577a8445a3206f19ecfd97838701a7a9367d847ff824f9ac73611c0c0b
