@@ -6,11 +6,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.utils import timezone
 from factory.fuzzy import BaseFuzzyAttribute
-from faker import Factory as FakerFactory
+from faker import Faker
 
 from erp.models import ExternalSource
 
-faker = FakerFactory.create(locale="fr_FR")
+faker = Faker("fr_FR")
 
 
 User = get_user_model()
@@ -57,7 +57,9 @@ class ActivitiesGroupFactory(factory.django.DjangoModelFactory):
 
 
 class ErpFactory(factory.django.DjangoModelFactory):
-    nom = factory.LazyAttribute(lambda x: faker.name())
+    # Must be unique: `django_get_or_create = ("nom",)` would otherwise silently return an
+    # existing ERP on a faker name collision (and then fail to create its Accessibilite).
+    nom = factory.LazyAttribute(lambda x: faker.unique.name())
     numero = factory.LazyAttribute(lambda x: faker.building_number())
     voie = factory.LazyAttribute(lambda x: faker.street_name())
     code_postal = factory.LazyAttribute(lambda x: faker.postcode())
