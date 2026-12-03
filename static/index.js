@@ -1,3 +1,4 @@
+import './js/i18nFallback'
 import '@gouvfr/dsfr/dist/dsfr/dsfr.module.min.js'
 import 'leaflet'
 import 'leaflet.markercluster'
