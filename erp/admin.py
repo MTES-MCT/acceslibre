@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from admin_auto_filters.filters import AutocompleteFilterFactory
+from admin_auto_filters.filters import AutocompleteFilterFactory as BaseAutocompleteFilterFactory
 from django import forms
 from django.conf import settings
 from django.contrib import admin
@@ -30,6 +30,19 @@ from .models import (
     ErpTransferRequest,
     ExternalSource,
 )
+
+
+def AutocompleteFilterFactory(title, base_parameter_name, **kwargs):
+    # django-admin-autocomplete-filter (unmaintained) calls ForwardManyToOneDescriptor.get_queryset()
+    # without arguments, which fails since Django 6.1 (keyword-only `instance` is now required).
+    base_filter = BaseAutocompleteFilterFactory(title, base_parameter_name, **kwargs)
+
+    class AutocompleteFilter(base_filter):
+        @staticmethod
+        def get_queryset_for_field(model, name):
+            return model._meta.get_field(name).related_model._base_manager.all()
+
+    return AutocompleteFilter
 
 
 @admin.register(Activite)
