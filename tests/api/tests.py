@@ -577,6 +577,75 @@ class TestErpApi:
         content = json.loads(response.content)
         assert len(content["results"]) == 1
 
+    def test_list_filter_by_multiple_activities(self, api_client_authenticated):
+        mairie = ActiviteFactory(nom="Mairie")
+        boulangerie = ActiviteFactory(nom="Boulangerie")
+        ErpFactory(nom="Mairie de Jacou", activite=mairie)
+        ErpFactory(nom="Boulangerie de Jacou", activite=boulangerie)
+        ErpFactory(nom="Pharmacie de Jacou", activite=ActiviteFactory(nom="Pharmacie"))
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?activite=mairie")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["Mairie de Jacou"]
+
+        for query in ("?activite=mairie&activite=boulangerie", "?activite=mairie,boulangerie"):
+            response = api_client_authenticated.get(reverse("erp-list") + query)
+            content = json.loads(response.content)
+            assert {erp["nom"] for erp in content["results"]} == {"Mairie de Jacou", "Boulangerie de Jacou"}
+
+    def test_list_filter_by_completion_rate(self, api_client_authenticated):
+        low = ErpFactory(nom="Low", with_accessibility=True)
+        mid = ErpFactory(nom="Mid", with_accessibility=True)
+        high = ErpFactory(nom="High", with_accessibility=True)
+        no_accessibility = ErpFactory(nom="No accessibility")
+        for erp, rate in ((low, 10), (mid, 50), (high, 90)):
+            Accessibilite.objects.filter(erp=erp).update(completion_rate=rate)
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?completion_rate_min=40&completion_rate_max=80")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["Mid"]
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?completion_rate_min=40")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["High", "Mid"]
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?completion_rate_max=20")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["Low"]
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?completion_rate_min=0")
+        content = json.loads(response.content)
+        assert {erp["nom"] for erp in content["results"]} == {"Low", "Mid", "High"}
+        assert no_accessibility.nom not in {erp["nom"] for erp in content["results"]}
+
+    @pytest.mark.parametrize(
+        "query",
+        (
+            "?completion_rate_min=abc",
+            "?completion_rate_min=101",
+            "?completion_rate_max=-1",
+            "?completion_rate_min=80&completion_rate_max=20",
+        ),
+    )
+    def test_list_filter_by_completion_rate_invalid(self, api_client_authenticated, query):
+        response = api_client_authenticated.get(reverse("erp-list") + query)
+        assert response.status_code == 400
+
+    def test_list_ordering_by_completion_rate(self, api_client_authenticated):
+        first = ErpFactory(nom="First", with_accessibility=True)
+        second = ErpFactory(nom="Second", with_accessibility=True)
+        third = ErpFactory(nom="Third", with_accessibility=True)
+        for erp, rate in ((first, 90), (second, 10), (third, 50)):
+            Accessibilite.objects.filter(erp=erp).update(completion_rate=rate)
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?ordering=completion_rate")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["Second", "Third", "First"]
+
+        response = api_client_authenticated.get(reverse("erp-list") + "?ordering=-completion_rate")
+        content = json.loads(response.content)
+        assert [erp["nom"] for erp in content["results"]] == ["First", "Third", "Second"]
+
     def test_detail(self, api_client_authenticated, initial_erp):
         response = api_client_authenticated.get(reverse("erp-detail", kwargs={"slug": initial_erp.slug}))
         assert response.json() == {
@@ -601,6 +670,7 @@ class TestErpApi:
             "created_at": ANY,
             "updated_at": ANY,
             "published": True,
+            "completion_rate": 17,
             "accessibilite": {
                 "url": f"http://testserver/api/accessibilite/{initial_erp.accessibilite.id}/",
                 "erp": "http://testserver/api/erps/aux-bons-croissants/",

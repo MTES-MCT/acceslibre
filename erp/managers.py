@@ -154,8 +154,10 @@ class ErpQuerySet(models.QuerySet):
                 clauses = clauses | Q(**{f"accessibilite__{field}__isnull": False})
         return qs.filter(clauses)
 
-    def having_activite(self, activite_slug):
-        return self.filter(activite__slug=activite_slug)
+    def having_activite(self, activite_slugs):
+        if isinstance(activite_slugs, str):
+            activite_slugs = [activite_slugs]
+        return self.filter(activite__slug__in=activite_slugs)
 
     def nearest(self, point, max_radius_km=settings.MAP_SEARCH_RADIUS_KM, order_it=True):
         """Filter Erps around a given point, which can be either a `Point` instance

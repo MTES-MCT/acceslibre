@@ -1,12 +1,29 @@
 from datetime import datetime, timedelta
 
 from django.contrib.gis.geos import Point
-from django.db.models import Q
+from django.db.models import F, Q
+from rest_framework.exceptions import ValidationError
 from rest_framework.filters import BaseFilterBackend, OrderingFilter
 from rest_framework_gis.filters import InBBoxFilter
 
 from erp.provider import geocoder
 from erp.provider.search import filter_erps_by_equipments
+
+
+def parse_completion_rate(query_params, name):
+    raw_value = query_params.get(name)
+    if raw_value in (None, ""):
+        return None
+
+    try:
+        value = int(raw_value)
+    except (TypeError, ValueError):
+        raise ValidationError({name: "Must be an integer between 0 and 100."})
+
+    if not 0 <= value <= 100:
+        raise ValidationError({name: "Must be an integer between 0 and 100."})
+
+    return value
 
 
 class ZoneFilter(InBBoxFilter):
@@ -48,6 +65,12 @@ class ErpFilter(OrderingFilter, BaseFilterBackend):
             return (f"-{pk}",)
         return list(ordering) + [f"-{pk}"]
 
+    def get_valid_fields(self, queryset, view, context=None):
+        valid_fields = super().get_valid_fields(queryset, view, context or {})
+        if not any(field_name == "completion_rate" for field_name, _label in valid_fields):
+            valid_fields = list(valid_fields) + [("completion_rate", "completion rate")]
+        return valid_fields
+
     # FIXME: do NOT apply filters on details view
     def filter_queryset(self, request, queryset, view):
         ordered = False
@@ -79,9 +102,23 @@ class ErpFilter(OrderingFilter, BaseFilterBackend):
         if ban_id is not None:
             queryset = queryset.filter(ban_id=ban_id)
 
-        activite = request.query_params.get("activite", None)
-        if activite:
-            queryset = queryset.having_activite(activite)
+        activite_values = request.query_params.getlist("activite")
+        activite_slugs = [slug.strip() for value in activite_values for slug in value.split(",") if slug.strip()]
+        if activite_slugs:
+            queryset = queryset.having_activite(activite_slugs)
+
+        completion_rate_min = parse_completion_rate(request.query_params, "completion_rate_min")
+        completion_rate_max = parse_completion_rate(request.query_params, "completion_rate_max")
+        if (
+            completion_rate_min is not None
+            and completion_rate_max is not None
+            and completion_rate_min > completion_rate_max
+        ):
+            raise ValidationError({"completion_rate_min": "Must be lower than or equal to completion_rate_max."})
+        if completion_rate_min is not None:
+            queryset = queryset.filter(accessibilite__completion_rate__gte=completion_rate_min)
+        if completion_rate_max is not None:
+            queryset = queryset.filter(accessibilite__completion_rate__lte=completion_rate_max)
 
         siret = request.query_params.get("siret", None)
         if siret is not None:
@@ -146,6 +183,8 @@ class ErpFilter(OrderingFilter, BaseFilterBackend):
                 queryset = queryset.with_departement_first(department_code)
             else:
                 ordering = self.get_ordering(request, queryset, view)
+                if any(field.lstrip("-") == "completion_rate" for field in ordering):
+                    queryset = queryset.annotate(completion_rate=F("accessibilite__completion_rate"))
                 queryset = queryset.order_by(*ordering)
 
         return queryset
