@@ -36,9 +36,11 @@ TEMPLATES[0]["OPTIONS"]["context_processors"].insert(0, "django.template.context
 
 CSRF_COOKIE_SECURE = False
 SESSION_COOKIE_SECURE = False
+APP_LOGS = env.bool("APP_LOGS", default=False)
 
 LOGGING = {
     "version": 1,
+    "disable_existing_loggers": not APP_LOGS,
     "handlers": {
         "console": {
             "level": "DEBUG",

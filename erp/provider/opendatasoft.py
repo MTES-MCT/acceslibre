@@ -1,4 +1,6 @@
 import logging
+import re
+import string
 
 import requests
 
@@ -9,6 +11,10 @@ logger = logging.getLogger(__name__)
 
 BASE_API_URL = "https://public.opendatasoft.com/api/records/1.0"
 MAX_PER_PAGE = 5
+
+# OpenDataSoft query language syntax that would otherwise be interpreted in free-text user input
+BOOLEAN_OPERATORS = ("and", "or", "not")
+SYNTAX_CHARS_RE = re.compile(r'[()":=<>]')
 
 
 def extract_coordonnes(etablissement):
@@ -92,7 +98,31 @@ def get_district_search(code_insee):
         return "Lyon"
 
 
+def _boolean_operator(word):
+    operator = word.strip(string.punctuation).lower()
+    return operator if operator in BOOLEAN_OPERATORS else None
+
+
+def sanitize_terms(terms):
+    """Make free-text search terms safe for the OpenDataSoft query language.
+
+    Boolean operators (case insensitive, even with stuck punctuation like "not!") either alter the
+    search (negation) or make the query malformed (trailing operator => HTTP 400):
+    - "and" is dropped, as it is already the implicit operator between words: "Fish and Chips"
+      keeps matching "FISH & CHIPS". It is only kept (quoted) when there is nothing else to search.
+    - "or" / "not" are quoted to be searched as plain words, as they are part of business names
+      ("Why Not", "Or Noir").
+    Parentheses, double quotes and field operators (`:`, `=`, `<`, `>`) are replaced by spaces,
+    as unbalanced parentheses or `word:value` also lead to HTTP 400 errors.
+    """
+    words = SYNTAX_CHARS_RE.sub(" ", terms).split()
+    if any(_boolean_operator(word) != "and" for word in words):
+        words = [word for word in words if _boolean_operator(word) != "and"]
+    return " ".join(f'"{word.strip(string.punctuation)}"' if _boolean_operator(word) else word for word in words)
+
+
 def build_query_params(terms, code_insee):
+    terms = sanitize_terms(terms)
     params = {
         "dataset": "economicref-france-sirene-v3",
         "q": terms,
