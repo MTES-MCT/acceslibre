@@ -189,6 +189,7 @@ class ExternalSourceSerializer(serializers.HyperlinkedModelSerializer):
 class ErpSerializer(serializers.HyperlinkedModelSerializer):
     activite = ActiviteSerializer(many=False, read_only=True)
     adresse = serializers.ReadOnlyField()
+    completion_rate = serializers.SerializerMethodField()
     distance = serializers.SerializerMethodField()
     web_url = serializers.SerializerMethodField()
     accessibilite = AccessibiliteSerializer(
@@ -225,6 +226,7 @@ class ErpSerializer(serializers.HyperlinkedModelSerializer):
             "contact_url",
             "user_type",
             "accessibilite",
+            "completion_rate",
             "distance",
             "source_id",
             "asp_id",
@@ -235,6 +237,11 @@ class ErpSerializer(serializers.HyperlinkedModelSerializer):
         )
         lookup_field = "slug"
         extra_kwargs = {"url": {"lookup_field": "slug"}}
+
+    def get_completion_rate(self, obj):
+        if not hasattr(obj, "accessibilite"):
+            return None
+        return obj.accessibilite.completion_rate
 
     def get_distance(self, obj):
         if hasattr(obj, "distance"):

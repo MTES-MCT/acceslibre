@@ -1120,6 +1120,9 @@ class Accessibilite(models.Model):
     class Meta:
         verbose_name = translate_lazy("Accessibilité")
         verbose_name_plural = translate_lazy("Accessibilité")
+        indexes = [
+            models.Index(fields=["completion_rate"], name="erp_access_completion_rate_idx"),
+        ]
 
         # To understand why we are using Q(field=True) & Q(field__isnull=False), see https://code.djangoproject.com/ticket/33595
         constraints = [

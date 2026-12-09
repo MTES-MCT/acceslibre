@@ -354,8 +354,33 @@ class ErpSchema(A4aAutoSchema):
                 "name": "activite",
                 "in": "query",
                 "required": False,
-                "description": "Activity slug",
+                "description": (
+                    "Activity slug. Repeat the parameter or use a comma-separated list to match any of several "
+                    "activities (ex. `?activite=mairie,boulangerie`)"
+                ),
                 "schema": {"type": "string"},
+            },
+        },
+        "completion_rate_min": {
+            "paths": ["/erps/"],
+            "methods": ["GET"],
+            "field": {
+                "name": "completion_rate_min",
+                "in": "query",
+                "required": False,
+                "description": "Minimum accessibility completion rate, between 0 and 100",
+                "schema": {"type": "integer", "minimum": 0, "maximum": 100},
+            },
+        },
+        "completion_rate_max": {
+            "paths": ["/erps/"],
+            "methods": ["GET"],
+            "field": {
+                "name": "completion_rate_max",
+                "in": "query",
+                "required": False,
+                "description": "Maximum accessibility completion rate, between 0 and 100",
+                "schema": {"type": "integer", "minimum": 0, "maximum": 100},
             },
         },
         "siret": {
@@ -513,6 +538,10 @@ class ErpViewSet(
     - `?q=impôts` search the establishments containing the *impôts* term in their name or activity
     - `?commune=Lyon` returns establishments in *Lyon* city
     - `?activite=administration-publique` returns the establishments having *Administration publique* as activity
+    - `?activite=administration-publique&activite=mairie` (or `?activite=administration-publique,mairie`) returns the
+      establishments having *any* of these activities
+    - `?completion_rate_min=50&completion_rate_max=100` returns the establishments whose accessibility completion rate
+      is between 50 and 100 (bounds included, between 0 and 100)
     - `?q=impôts&commune=Lyon&activite=administration-publique` returns *administrations publiques* establishments containing
       *impôts* term and located in the city of *Lyon*. You can also filter by city to have more precise results, by using `code_postal` or `code_insee` fields.
     - `?source=gendarmerie&source_id=1002326` returns a record identified by its `source` and `source_id`.
