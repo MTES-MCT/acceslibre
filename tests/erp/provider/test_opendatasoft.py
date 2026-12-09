@@ -48,6 +48,40 @@ def test_build_query_params_district():
     assert "refine.codecommuneetablissement" not in params
 
 
+@pytest.mark.parametrize(
+    "terms, expected",
+    [
+        ("akei", "akei"),
+        ("  le   bar  ", "le bar"),
+        ("Wine not", 'Wine "not"'),
+        ("wine NOT", 'wine "NOT"'),
+        ("Or noir", '"Or" noir'),
+        ("Why not!", 'Why "not"'),
+        ("bar, or", 'bar, "or"'),
+        ("fish AND chips", "fish chips"),
+        ("rock and", "rock"),
+        ("Or", '"Or"'),
+        ("and", '"and"'),
+        ("and AND", '"and" "AND"'),
+        ("l'or", "l'or"),
+        ("notre dame", "notre dame"),
+        ("café (le)", "café le"),
+        ("wine (bar", "wine bar"),
+        ('wine "not', 'wine "not"'),
+        ("wine:bar", "wine bar"),
+        ("wine=bar", "wine bar"),
+        ("a > b < c", "a b c"),
+    ],
+)
+def test_sanitize_terms(terms, expected):
+    assert opendatasoft.sanitize_terms(terms) == expected
+
+
+def test_build_query_params_sanitized():
+    assert opendatasoft.build_query_params("Wine not", "38253")["q"] == 'Wine "not"'
+    assert opendatasoft.build_query_params("Why not", "75056")["q"] == 'Why "not" Paris'
+
+
 def test_parse_etablissement_jacou_data_ok(sample_response):
     assert opendatasoft.parse_etablissement(sample_response) == {
         "source": "opendatasoft",
