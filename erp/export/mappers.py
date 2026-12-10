@@ -88,7 +88,7 @@ class EtalabMapper(BaseExportMapper):
     accueil_cheminement_main_courante: bool
     accueil_cheminement_rampe: Literal["aucune", "fixe", "amovible", "aide humaine"]
     accueil_cheminement_sens_marches: Literal["montant", "descendant"]
-    accueil_ascenseur_etage: bool
+    accueil_ascenseur_etage: Literal["oui", "non", "pas_etage_ouvert_public"]
     accueil_ascenseur_etage_pmr: bool
     accueil_classes_accessibilite: Literal["aucune", "partielle", "toutes"]
     accueil_espaces_ouverts: Optional[Set[Literal["restauration", "bibliotheque", "cour", "sante"]]]

@@ -153,13 +153,16 @@ def get_accueil_classes(access):
 
 
 def get_accueil_ascenseur_etage(access):
-    if access.accueil_ascenseur_etage is False:
+    if access.accueil_ascenseur_etage == schema.ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC:
+        # Nothing to display in the widget when there is no floor open to the public
+        return None
+    if access.accueil_ascenseur_etage == schema.ACCUEIL_ASCENSEUR_ETAGE_NON:
         return translate("Étages non desservis par un ascenseur")
     if access.accueil_ascenseur_etage_pmr is True:
         return translate("Étages desservis par un ascenseur PMR")
     if access.accueil_ascenseur_etage_pmr is False:
         return translate("Étages desservis par un ascenseur non PMR")
-    if access.accueil_ascenseur_etage is True:
+    if access.accueil_ascenseur_etage == schema.ACCUEIL_ASCENSEUR_ETAGE_OUI:
         return translate("Étages desservis par un ascenseur")
     return None
 
