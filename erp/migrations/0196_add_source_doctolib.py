@@ -38,6 +38,7 @@ SOURCE_CHOICES = [
 
 class Migration(migrations.Migration):
     dependencies = [
+        ("erp", "0194_accessibilite_completion_rate_index"),
         ("erp", "0195_alter_accessibilite_accueil_douches_collectives_and_more"),
     ]
 

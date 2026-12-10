@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("erp", "0194_accessibilite_completion_rate_index"),
+        ("erp", "0193_erptransferrequest"),
     ]
 
     operations = [
