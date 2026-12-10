@@ -184,9 +184,11 @@
                 </li>
             {% endif %}
             {% if should_display_large_establishments_accessibility_details %}
-                {% if access.accueil_ascenseur_etage and access.accueil_ascenseur_etage_pmr is None %}
+                {% if access.accueil_ascenseur_etage == "pas_etage_ouvert_public" %}
+                    <li data-filters="all">{% translate "Pas d'étage ouvert au public" %}</li>
+                {% elif access.accueil_ascenseur_etage == "oui" and access.accueil_ascenseur_etage_pmr is None %}
                     <li data-filters="all">{{ "accueil_ascenseur_etage"|positive_text }}</li>
-                {% elif access.accueil_ascenseur_etage is False and access.accueil_ascenseur_etage_pmr is None %}
+                {% elif access.accueil_ascenseur_etage == "non" and access.accueil_ascenseur_etage_pmr is None %}
                     <li data-filters="all">{{ "accueil_ascenseur_etage"|negative_text }}</li>
                 {% endif %}
                 {% if access.accueil_ascenseur_etage_pmr %}

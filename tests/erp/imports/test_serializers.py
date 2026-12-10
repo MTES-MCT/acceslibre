@@ -1,7 +1,8 @@
 import pytest
 from django.contrib.gis.geos import Point
 
-from erp.imports.serializers import ErpImportSerializer
+from erp import schema
+from erp.imports.serializers import AccessibilityImportSerializer, ErpImportSerializer
 from erp.models import Erp
 from tests.factories import ActiviteFactory, CommuneFactory, ErpFactory
 
@@ -523,3 +524,35 @@ def test_erp_duplicate_same_name_only_allows_different_name():
 
     assert serializer.is_valid() is False
     assert "Potentiel doublon par activité/adresse postale" in str(serializer.errors["non_field_errors"])
+
+
+@pytest.mark.parametrize(
+    "value, is_valid, expected",
+    (
+        pytest.param("oui", True, schema.ACCUEIL_ASCENSEUR_ETAGE_OUI, id="yes"),
+        pytest.param("non", True, schema.ACCUEIL_ASCENSEUR_ETAGE_NON, id="no"),
+        pytest.param(
+            "pas_etage_ouvert_public",
+            True,
+            schema.ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC,
+            id="no_floor_open_to_the_public",
+        ),
+        pytest.param(None, True, None, id="unknown"),
+        # the field used to be a boolean, boolean values are not accepted anymore
+        pytest.param(True, False, None, id="former_true"),
+        pytest.param(False, False, None, id="former_false"),
+        pytest.param("true", False, None, id="former_true_string"),
+        pytest.param("peut-être", False, None, id="invalid_choice"),
+    ),
+)
+def test_accessibility_import_serializer_accueil_ascenseur_etage(value, is_valid, expected):
+    serializer = AccessibilityImportSerializer(data={"accueil_ascenseur_etage": value})
+
+    assert serializer.is_valid() is is_valid, serializer.errors
+    if is_valid:
+        assert serializer.validated_data["accueil_ascenseur_etage"] == expected
+    else:
+        # the error tells the API consumers about the type change and lists the allowed values
+        error = str(serializer.errors["accueil_ascenseur_etage"][0])
+        assert "n'est plus un booléen" in error
+        assert "oui, non, pas_etage_ouvert_public" in error

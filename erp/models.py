@@ -1881,10 +1881,10 @@ class Accessibilite(models.Model):
         verbose_name=translate_lazy("Accompagnement personnalisé pour présenter la chambre"),
     )
     # Champs spécifiques établissements scolaires / grands etablissements
-    accueil_ascenseur_etage = models.BooleanField(
+    accueil_ascenseur_etage = models.CharField(
         null=True,
         blank=True,
-        choices=schema.NULLABLE_OR_NA_BOOLEAN_CHOICES,
+        choices=schema.get_field_choices("accueil_ascenseur_etage"),
         verbose_name=translate_lazy("Ascenseur desservant les étages"),
     )
     accueil_ascenseur_etage_pmr = models.BooleanField(

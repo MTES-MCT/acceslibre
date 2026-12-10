@@ -1205,7 +1205,7 @@ class TestWidgetApi:
             "sanitaires_presence": True,
             "sanitaires_adaptes": False,
             "accueil_chambre_nombre_accessibles": 2,
-            "accueil_ascenseur_etage": True,
+            "accueil_ascenseur_etage": schema.ACCUEIL_ASCENSEUR_ETAGE_OUI,
             "accueil_ascenseur_etage_pmr": None,
             "accueil_classes_accessibilite": schema.ACCUEIL_CLASSES_TOUTES_ACCESSIBLES,
             "accueil_aire_de_jeux": False,

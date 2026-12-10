@@ -92,6 +92,16 @@ ACCUEIL_CLASSES_ACCESSIBILITE = {
     ),
 }
 
+ACCUEIL_ASCENSEUR_ETAGE_OUI = "oui"
+ACCUEIL_ASCENSEUR_ETAGE_NON = "non"
+ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC = "pas_etage_ouvert_public"
+ACCUEIL_ASCENSEUR_ETAGE_CHOICES = [
+    (ACCUEIL_ASCENSEUR_ETAGE_OUI, translate_lazy("Oui")),
+    (ACCUEIL_ASCENSEUR_ETAGE_NON, translate_lazy("Non")),
+    (ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC, translate_lazy("Pas d'étage ouvert au public")),
+    (None, UNKNOWN_OR_NA),
+]
+
 ACCUEIL_ESPACES_OUVERTS_RESTAURATION = "restauration"
 ACCUEIL_ESPACES_OUVERTS_BIBLIOTHEQUE = "bibliotheque"
 ACCUEIL_ESPACES_OUVERTS_COUR = "cour"
@@ -2589,7 +2599,7 @@ FIELDS = {
         "free_text": False,
     },
     "accueil_ascenseur_etage": {
-        "type": "boolean",
+        "type": "string",
         "nullable": True,
         "is_a11y": True,
         "label": translate_lazy("Ascenseur desservant le ou les étages"),
@@ -2600,14 +2610,14 @@ FIELDS = {
         ),
         "help_text_ui": translate_lazy("Les étages sont desservis par un ascenseur"),
         "help_text_ui_neg": translate_lazy("Les étages ne sont pas desservis par un ascenseur"),
-        "choices": NULLABLE_BOOLEAN_CHOICES,
+        "choices": ACCUEIL_ASCENSEUR_ETAGE_CHOICES,
         "section": SECTION_ACCUEIL,
         "nullable_bool": True,
         "warn_if": False,
         "free_text": False,
         "conditional": "large_establishments",
         "root": True,
-        "value_to_display_children": ["True"],
+        "value_to_display_children": [ACCUEIL_ASCENSEUR_ETAGE_OUI],
         "children": ["accueil_ascenseur_etage_pmr"],
     },
     "accueil_ascenseur_etage_pmr": {
