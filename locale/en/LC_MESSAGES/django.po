@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 16:17+0100\n"
+"POT-Creation-Date: 2026-12-10 10:37+0100\n"
 "PO-Revision-Date: 2026-11-19 11:20+0100\n"
 "Last-Translator:   <marielaure.vernay@beta.gouv.fr>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5324,14 +5324,14 @@ msgstr "Public Accessibility Registry (RPA)"
 msgid "Le registre public d’accessibilité (RPA) devient numérique"
 msgstr "The public accessibility register (RPA) goes digital"
 
-msgid "À compter du X juillet 2026, le registre public d’accessibilité (RPA) évolue."
-msgstr "As of July 10, 2026, the public accessibility register (RPA) is evolving."
+msgid "Le registre public d’accessibilité a été créé en 2016 afin d’informer les personnes handicapées, quel que soit leur handicap, des conditions d’accessibilité et prestations des établissements recevant du public."
+msgstr "The public accessibility register was created in 2016 to inform disabled people, whatever their disability, of the accessibility conditions and services of establishments open to the public."
 
-msgid "Entièrement dématérialisé, il doit être conforme au modèle de données Acceslibre."
-msgstr "Completely dematerialized, it must comply with the Acceslibre data model."
+msgid "À compter du X septembre 2026, le registre public d’accessibilité (RPA) évolue. Autrefois sous format papier, il devient entièrement dématérialisé et doit désormais <strong>respecter le modèle de données d’Acceslibre</strong>."
+msgstr "As of September X, 2026, the public accessibility register (RPA) is evolving. Formerly kept on paper, it is now fully digital and must <strong>comply with the Acceslibre data model</strong>."
 
-msgid "Tous les gestionnaires d’établissements recevant du public sont concernés."
-msgstr "All managers of establishments open to the public are concerned."
+msgid "<strong>Tous les gestionnaires d’établissements recevant du public</strong>, publics ou privés, quelle que soit la taille ou l’activité de l’établissement, sont concernés <strong>: il s’agit d’une obligation légale.</strong>"
+msgstr "<strong>All managers of establishments open to the public</strong>, public or private, whatever the size or activity of the establishment, are concerned<strong>: this is a legal obligation.</strong>"
 
 msgid "Acceslibre permet d’établir son registre gratuitement et en quelques minutes."
 msgstr "Acceslibre allows you to establish your register for free and in a few minutes."
@@ -5342,29 +5342,21 @@ msgstr "What changes"
 msgid "Le RPA devient <strong>entièrement numérique</strong> et conforme au modèle de données <strong>Acceslibre</strong>."
 msgstr "RPA becomes <strong>fully digital</strong> and compliant with the <strong>Acceslibre</strong> data model."
 
-msgid "<strong>Échéance : fin janvier 2027.</strong>"
-msgstr "<strong>Deadline: end of January 2027.</strong>"
+msgid "Le RPA doit être mis à jour avant le <strong>XX septembre 2027.</strong>"
+msgstr "The RPA must be updated before <strong>September XX, 2027.</strong>"
 
 msgid "Établir mon registre"
 msgstr "Establish my registry"
 
-msgid "Le RPA, à quoi ça sert ?"
-msgstr "RPA, what is it for?"
+msgid "Contenu du RPA"
+msgstr "RPA content"
 
-msgid "Le registre public d’accessibilité a été créé en 2016 afin d’informer les personnes handicapées, quel que soit leur handicap, des conditions d’accessibilité et prestations des établissements recevant du public."
-msgstr "The public accessibility register was created in 2016 to inform disabled people, whatever their disability, of the accessibility conditions and services of establishments open to the public."
+#, python-format
+msgid "Remplir une fiche Acceslibre à 100 %% permet de remplir l’obligation de RPA pour les établissements de 5ème catégorie."
+msgstr "Completing 100%% of an Acceslibre listing fulfills the RPA obligation for 5th category establishments."
 
-msgid "Il permet ainsi aux personnes en situation de handicap de préparer leur visite avant de se déplacer."
-msgstr "It allows people with disabilities to prepare their visit before traveling."
-
-msgid "Qu’est-ce qui change ?"
-msgstr "What is changing?"
-
-msgid "Le registre ne se tient plus sur papier : il est obligatoirement dématérialisé."
-msgstr "The register is no longer kept on paper: it must be dematerialized."
-
-msgid "La description des informations d’accessibilité est standardisée : les établissements sont tous décrits de manière homogène, sur Acceslibre."
-msgstr "The description of accessibility information is standardized: establishments are all described in a uniform manner, on Acceslibre."
+msgid "Pour les grands établissements, cette fiche doit être complétée des documents administratifs précisés ci-dessous."
+msgstr "For larger establishments, this listing must be supplemented by the administrative documents listed below."
 
 msgid "Contenu du registre public d’accessibilité selon la catégorie d’établissement"
 msgstr "Content of the public accessibility register according to the category of establishment"
@@ -5386,37 +5378,6 @@ msgstr "equipment maintenance instructions,"
 
 msgid "attestations de formation du personnel."
 msgstr "staff training certificates."
-
-msgid "Qui est concerné ?"
-msgstr "Who is affected?"
-
-msgid "Tous les établissements recevant du public (ERP), publics comme privés, quelle que soit leur activité et leur catégorie : commerces, restaurants, hôtels, cabinets médicaux, établissements culturels, sportifs, scolaires, administratifs…"
-msgstr "All establishments open to the public (ERP), public and private, whatever their activity and category: shops, restaurants, hotels, medical offices, cultural, sports, educational, administrative establishments, etc."
-
-msgid "<strong>Si vous gérez un établissement recevant du public, vous êtes concerné.</strong>"
-msgstr "<strong>If you manage an establishment open to the public, you are concerned.</strong>"
-
-msgid "Comment se mettre en conformité ?"
-msgstr "How to comply?"
-
-#, python-format
-msgid "<strong>Complétez ou créez votre établissement</strong> sur <a class=\"fr-link\" href=\"%(contrib_url)s\">Acceslibre</a>."
-msgstr "<strong>Complete or create your establishment</strong> on <a class=\"fr-link\" href=\"%(contrib_url)s\">Acceslibre</a>."
-
-msgid "<strong>Saisissez ses informations d’accessibilité</strong> via le formulaire guidé : stationnement, entrée, accueil, prestations."
-msgstr "<strong>Enter your accessibility information</strong> via the guided form: parking, entrance, reception, services."
-
-msgid "<strong>Publiez votre fiche</strong> : ça y est ! Votre registre est conforme. Un certificat est automatiquement ajouté."
-msgstr "<strong>Publish your profile</strong>: that’s it! Your register is compliant. A certificate is automatically added."
-
-msgid "Quel est le calendrier ?"
-msgstr "What is the timetable?"
-
-msgid "<strong>Début juillet 2026</strong> — entrée en vigueur."
-msgstr "<strong>Early July 2026</strong> — entry into force."
-
-msgid "<strong>Fin janvier 2027</strong> — échéance de mise en conformité."
-msgstr "<strong>End of January 2027</strong> — compliance deadline."
 
 msgid "Quels sont les avantages pour moi ?"
 msgstr "What are the benefits for me?"
