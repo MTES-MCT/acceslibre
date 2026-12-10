@@ -56,7 +56,7 @@ def mock_geocode(request, mocker):
             "provider": "ban",
         }
 
-    if "disable_geocode_autouse" in request.keywords:
+    if request.node.get_closest_marker("disable_geocode_autouse"):
         yield
     else:
         yield mocker.patch.object(geocoder, "geocode", side_effect=_result)

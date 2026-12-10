@@ -166,19 +166,32 @@ class ErpImportSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
         self.check_no_duplicate = kwargs.pop("ensure_no_duplicate", True)
+        self.skip_geocoding = kwargs.pop("skip_geocoding", False)
+        self.duplicate_same_name_only = kwargs.pop("duplicate_same_name_only", False)
         super().__init__(*args, **kwargs)
+
+    def _filter_duplicate_by_name(self, queryset, obj):
+        if not self.duplicate_same_name_only:
+            return queryset
+        return queryset.filter(nom__unaccent__iexact=obj["nom"])
 
     def _ensure_no_duplicate(self, obj):
         existing = None
+        reason = "par activité/adresse postale"
 
         if obj.get("source") and obj.get("source_id"):
             existing = Erp.objects.filter(sources__source=obj["source"], sources__source_id=obj["source_id"])
+            reason = "par source"
 
         for source in obj.get("sources", []):
             if source.get("source") and source.get("source_id"):
                 existing = Erp.objects.filter(sources__source=source["source"], sources__source_id=source["source_id"])
                 if existing:
+                    reason = "par source"
                     break
+
+        if existing:
+            existing = self._filter_duplicate_by_name(existing, obj)
 
         if not existing:
             existing = Erp.objects.find_duplicate(
@@ -188,16 +201,23 @@ class ErpImportSerializer(serializers.ModelSerializer):
                 voie=obj.get("voie"),
                 lieu_dit=obj.get("lieu_dit"),
             )
+            existing = self._filter_duplicate_by_name(existing, obj)
+            reason = "par activité/adresse postale"
 
         if any([erp.permanently_closed for erp in existing]):
             raise PermanentlyClosedExceptionErp()
 
         if erp := existing.published().first():
-            raise DuplicatedExceptionErp([f"Potentiel doublon par activité/adresse postale avec l'ERP : {erp}", erp.pk])
+            raise DuplicatedExceptionErp([f"Potentiel doublon {reason} avec l'ERP : {erp}", erp.pk])
 
-        existing = Erp.objects.nearest(point=self._geom, max_radius_km=0.075).filter(
-            nom__lower__in=(obj["nom"].lower(), obj["nom"].lower().replace("-", " "))
-        )
+        if self.duplicate_same_name_only:
+            existing = Erp.objects.nearest(point=self._geom, max_radius_km=0.075).filter(
+                nom__unaccent__iexact=obj["nom"]
+            )
+        else:
+            existing = Erp.objects.nearest(point=self._geom, max_radius_km=0.075).filter(
+                nom__lower__in=(obj["nom"].lower(), obj["nom"].lower().replace("-", " "))
+            )
 
         if any([erp.permanently_closed for erp in existing]):
             raise PermanentlyClosedExceptionErp()
@@ -298,39 +318,46 @@ class ErpImportSerializer(serializers.ModelSerializer):
             if not obj.get("voie") and not obj.get("lieu_dit"):
                 raise serializers.ValidationError("Veuillez entrer une voie OU un lieu-dit")
 
-            for i in range(3):
-                try:
-                    address = get_address_query_to_geocode(obj)
-                    locdata = geocoder.geocode(address, postcode=obj["code_postal"])
-                    if not locdata:
-                        raise RuntimeError
-                    self._geom = locdata["geom"]
-                    obj["voie"] = locdata["voie"]
-                    obj["lieu_dit"] = locdata["lieu_dit"]
-                    obj["code_postal"] = locdata["code_postal"]
-                    obj["commune"] = locdata["commune"]
-                    obj["code_insee"] = locdata["code_insee"]
-                    obj["geoloc_provider"] = locdata["provider"]
-                    obj["numero"] = locdata["numero"]
-                    obj["ban_id"] = locdata.get("ban_id")
-                    obj.pop("latitude", None)
-                    obj.pop("longitude", None)
-                    break
-                except (RuntimeError, KeyError):
-                    if i < 2:
-                        continue
-
-                    if obj.get("latitude") is not None and obj.get("longitude") is not None:
-                        self._geom = Point((obj["longitude"], obj["latitude"]), srid=4326)
-                        obj.pop("latitude")
-                        obj.pop("longitude")
+            if self.skip_geocoding and obj.get("latitude") is not None and obj.get("longitude") is not None:
+                self._geom = Point((obj["longitude"], obj["latitude"]), srid=4326)
+                obj.pop("latitude")
+                obj.pop("longitude")
+            else:
+                for i in range(3):
+                    try:
+                        address = get_address_query_to_geocode(obj)
+                        locdata = geocoder.geocode(address, postcode=obj["code_postal"])
+                        if not locdata:
+                            raise RuntimeError
+                        self._geom = locdata["geom"]
+                        obj["voie"] = locdata["voie"]
+                        obj["lieu_dit"] = locdata["lieu_dit"]
+                        obj["code_postal"] = locdata["code_postal"]
+                        obj["commune"] = locdata["commune"]
+                        obj["code_insee"] = locdata["code_insee"]
+                        obj["geoloc_provider"] = locdata["provider"]
+                        obj["numero"] = locdata["numero"]
+                        obj["ban_id"] = locdata.get("ban_id")
+                        obj.pop("latitude", None)
+                        obj.pop("longitude", None)
                         break
+                    except (RuntimeError, KeyError):
+                        if i < 2:
+                            continue
 
-                    raise serializers.ValidationError(f"Adresse non localisable: {address}")
+                        if obj.get("latitude") is not None and obj.get("longitude") is not None:
+                            self._geom = Point((obj["longitude"], obj["latitude"]), srid=4326)
+                            obj.pop("latitude")
+                            obj.pop("longitude")
+                            break
+
+                        raise serializers.ValidationError(f"Adresse non localisable: {address}")
 
             obj["commune_ext"] = Commune.objects.filter(
                 nom__iexact=obj["commune"], code_postaux__contains=[obj["code_postal"]]
             ).first()
+            if not obj.get("code_insee") and obj["commune_ext"]:
+                obj["code_insee"] = obj["commune_ext"].code_insee
 
             if self.check_no_duplicate:
                 self._ensure_no_duplicate(obj)

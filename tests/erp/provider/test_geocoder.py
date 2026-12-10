@@ -4,8 +4,15 @@ from erp.provider import geocoder
 from erp.provider.generic_geoloc import GeolocRequester
 from erp.provider.osm import OSMRequester
 
+real_geocode = geocoder.geocode
 
-@pytest.mark.disable_geocode_autouse
+
+@pytest.fixture(autouse=True)
+def mock_geocode(monkeypatch):
+    monkeypatch.setattr(geocoder, "geocode", real_geocode)
+    yield
+
+
 def test_geocode_fallback_geoportail(mocker):
     mocker.patch.object(GeolocRequester, "query")
     GeolocRequester.query.side_effect = [
@@ -18,7 +25,6 @@ def test_geocode_fallback_geoportail(mocker):
     assert response["provider"] == "geoportail"
 
 
-@pytest.mark.disable_geocode_autouse
 def test_geocode_fallback_osm(mocker):
     mocker.patch.object(GeolocRequester, "query")
     GeolocRequester.query.side_effect = [
@@ -34,7 +40,6 @@ def test_geocode_fallback_osm(mocker):
     assert response["provider"] == "osm"
 
 
-@pytest.mark.disable_geocode_autouse
 def test_geocode_fallback_no_answer(mocker):
     mocker.patch.object(GeolocRequester, "query")
     GeolocRequester.query.side_effect = [

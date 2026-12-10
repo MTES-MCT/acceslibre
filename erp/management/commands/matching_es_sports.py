@@ -17,6 +17,10 @@ Confirmed matches require the candidate to be within `--max-distance-m` meters A
 addresses to be similar enough (`--min-address-score`). Establishments within the radius
 but with a different address are written as proximity candidates for a manual check.
 
+`--no-distance-check` temporarily disables the latitude/longitude proximity check: the
+match then relies on the postal code and the address similarity only, which is useful
+when the coordinates are missing or unreliable.
+
 As in `matching_es`, the Acceslibre establishments come either from the local database
 (default) or from the public geoJSON feed of the Acceslibre website (`--erp-source api`),
 which allows the command to run without a database.
@@ -110,6 +114,11 @@ class Command(BaseCommand):
             help="Min similarity score of the addresses for a match (0-100, 100 = strict equality)",
         )
         parser.add_argument(
+            "--no-distance-check",
+            action="store_true",
+            help="Temporarily disable the latitude/longitude proximity check: match on postcode and address only",
+        )
+        parser.add_argument(
             "--include-not-found",
             action="store_true",
             help="Also write the installations without any match (skipped by default)",
@@ -154,6 +163,9 @@ class Command(BaseCommand):
     # -- Command -------------------------------------------------------------------
 
     def handle(self, *args, **options):
+        # A broken shell line-continuation (`\` followed by spaces) can pass a whitespace-only
+        # positional; treat it as "no input file" instead of a non-existent path.
+        options["input_file"] = (options["input_file"] or "").strip() or None
         if options["category"].strip().lower() == "all":
             categories = list(CATEGORIES)
         else:
@@ -174,6 +186,13 @@ class Command(BaseCommand):
         self.stdout.write(
             "  distance max : {} m | score d'adresse minimum : {}".format(
                 options["max_distance_m"], options["min_address_score"]
+            )
+        )
+        self.stdout.write(
+            "  contrôle distance : {}".format(
+                "DÉSACTIVÉ (matching par code postal + adresse uniquement)"
+                if options["no_distance_check"]
+                else "activé"
             )
         )
         if not options["input_file"]:
@@ -232,6 +251,7 @@ class Command(BaseCommand):
                 candidates,
                 max_distance_m=options["max_distance_m"],
                 min_address_score=options["min_address_score"],
+                check_distance=not options["no_distance_check"],
             )
 
             if options["output_file"]:

@@ -33,8 +33,6 @@ fileignoreconfig:
   checksum: 9c50da347ce5a9602eb25d2c192597343c50e062f465c0e8ae6e4aed1034407e
 - filename: erp/imports/mapper/service_public.py
   checksum: eca53aece1634f7f7cc8534c7e22bfd77b35fd3803c3c5a92b21678ab82bb1b4
-- filename: pnpm-lock.yaml
-  checksum: bb30cc46e656283f12141506f19deceef6f4ead92d12d23260fa94b79584ece4
 - filename: templates/erp/includes/widget_block.html
   checksum: 5fb87dbb1de0ac79bd8cd9ad167c01b67ad3bfd6fad61679188fa8e996e0576e
 - filename: erp/management/commands/clean_S3_export_bucket.py
@@ -95,6 +93,10 @@ fileignoreconfig:
   checksum: 539ee1e4bf3f743d0e0d6c3702172983cded46e2e8f56ad08d7f70e8c55933aa
 - filename: erp/management/commands/export_to_datagouv.py
   checksum: 09ae1a05fb36a0fadf305ca8056da7ec858d5e748c11aab83789ebab6fc04cd8
+- filename: tests/erp/test_export.py
+  checksum: bf53883342b667f5a03e4ae3aaa0e4be1113668e9672d67d5b4e3bfed3101b8f
+- filename: erp/provider/data_es_sports.py
+  checksum: 52a5e11af70c69b61cce119e7d4082c6d69d9f8da67dfcd9464df16cf606e8cf
 - filename: api/authentication.py
   checksum: 3d3fdfaf5cb8f79e38238d2f75b6fef32c2658e6e71fd2752630bb0797c08279
 - filename: compte/admin.py
@@ -141,8 +143,6 @@ fileignoreconfig:
   checksum: 5528d299b7fdee411e2e621f9d19c4572c78a1cc003265344daeac305c267744
 - filename: bin/restore_scalingo_backup.sh
   checksum: 214e28dae320aaff61ada2091917849ea64f11b5ddc758cd334ccf4598f2a055
-- filename: static/js/panoramaxSetup.js
-  checksum: 99e9285db18faa3c7ed6a29ab738c916ca88bed43dd753e1d8346ed58e121519
 - filename: erp/migrations/0193_erptransferrequest.py
   checksum: c2b1fd3bfe5508b8546e36df52176cb731ff763fa8d2a9b96b5efcd8c19ef0b9
 - filename: erp/management/commands/test_recette_api.py
@@ -155,9 +155,11 @@ fileignoreconfig:
   checksum: d3c86f419766b27fb4ec5335b9780f82b016636db1b446fd143beb832194bee9
 - filename: erp/schema.py
   checksum: 55f065f10ee1bdf9c64e9994a10c7602e6a59ae90144092bc1ddfebe7d7e2683
-- filename: erp/provider/data_es_sports.py
-  checksum: 6d8abe0f7cc444423b019311a9959bc3739ff240bc172228f119c2800ab956a8
 - filename: erp/management/commands/matching_es.py
   checksum: 8ca32d49bf6a33d0779d4af222389ae4aaacc05e94760bdc81f23c1ea87586d2
-- filename: tests/erp/test_export.py
-  checksum: f87244577a8445a3206f19ecfd97838701a7a9367d847ff824f9ac73611c0c0b
+- filename: static/js/panoramaxSetup.js
+  checksum: b1880ec6534c2e0d62f30af7dc172dec3bc974e36064e072d8b0f93e371e9473
+- filename: erp/management/commands/import_doctolib.py
+  checksum: e0eefb403da02e3262c8485c8f98b30f230e0482da9a573a345d9c5cce2a2f18
+- filename: tests/erp/provider/test_geocoder.py
+  checksum: bd39ceb9ee2821b0c9b5b7ca12b4f69fd6c5954d621ed9ce5b3dd593f0d816b1

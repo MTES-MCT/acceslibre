@@ -301,11 +301,21 @@ def fetch_erps_from_api(activity_slug, base_url=DEFAULT_API_BASE_URL, timeout=12
     return candidates
 
 
-def match_installations(installations, candidates, max_distance_m=100, min_address_score=90):
+def match_installations(
+    installations,
+    candidates,
+    max_distance_m=100,
+    min_address_score=90,
+    check_distance=True,
+):
     """Match installations and candidates on activity (already filtered), address and proximity.
 
     Returns three lists: confirmed matches, proximity candidates (within the radius but
     whose address is not similar enough) and installations without any candidate nearby.
+
+    When `check_distance` is False, the latitude/longitude proximity check is skipped and
+    only the address similarity is used. The distance, when known, is still reported but
+    never used to accept or reject a match.
     """
     candidates_by_postal_code = defaultdict(list)
     for candidate in candidates:
@@ -320,6 +330,8 @@ def match_installations(installations, candidates, max_distance_m=100, min_addre
         # when the installation has no postal code.
         pool = candidates_by_postal_code.get(postal_code, []) if postal_code else candidates
         best = None
+        best_score = None
+        best_distance_rank = None
         nearby = []
         for candidate in pool:
             distance = distance_m(
@@ -328,18 +340,21 @@ def match_installations(installations, candidates, max_distance_m=100, min_addre
                 candidate["lon"],
                 candidate["lat"],
             )
-            if distance is None or distance > max_distance_m:
+            if check_distance and (distance is None or distance > max_distance_m):
                 continue
             score = address_similarity(installation["street"], candidate["street"])
             nearby.append({"candidate": candidate, "distance": distance, "score": score})
             if score < min_address_score:
                 continue
-            if best is None or (score, -distance) > (best["score"], -best["distance"]):
+            distance_rank = distance if distance is not None else float("inf")
+            if best is None or (score, -distance_rank) > (best_score, -best_distance_rank):
                 best = {"candidate": candidate, "distance": distance, "score": score}
+                best_score = score
+                best_distance_rank = distance_rank
         if best is not None:
             confirmed.append({"installation": installation, **best})
         elif nearby:
-            nearby.sort(key=lambda item: item["distance"])
+            nearby.sort(key=lambda item: item["distance"] if item["distance"] is not None else float("inf"))
             candidate_rows.append({"installation": installation, "nearby": nearby})
         else:
             not_found.append(installation)
@@ -350,6 +365,8 @@ def format_candidate(item):
     """A proximity candidate with its address and distance, as written in the output CSV."""
     candidate = item["candidate"]
     address = " — {}".format(candidate["adresse"]) if candidate["adresse"] else ""
+    if item["distance"] is None:
+        return "{} — distance inconnue{}".format(candidate["nom"], address)
     return "{} — {} m{}".format(candidate["nom"], int(round(item["distance"])), address)
 
 
@@ -373,14 +390,15 @@ def write_matching_csv(
             row["uuid_acceslibre"] = candidate["uuid"]
             row["nom_acceslibre"] = candidate["nom"]
             row["adresse_acceslibre"] = candidate["adresse"]
-            row["distance_m"] = int(round(match["distance"]))
+            row["distance_m"] = int(round(match["distance"])) if match["distance"] is not None else ""
             row["methode"] = METHOD_CONFIRMED
             writer.writerow(row)
             written += 1
 
         for item in candidate_rows:
             row = dict(item["installation"]["row"])
-            row["distance_m"] = int(round(item["nearby"][0]["distance"]))
+            closest_distance = item["nearby"][0]["distance"]
+            row["distance_m"] = int(round(closest_distance)) if closest_distance is not None else ""
             row["methode"] = METHOD_CANDIDATE
             row["noms_acceslibre_potentiels"] = " / ".join(format_candidate(nearby) for nearby in item["nearby"])
             writer.writerow(row)
