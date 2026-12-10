@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 from django.db import IntegrityError
 from rest_framework.exceptions import ValidationError
 
+from erp import schema
 from erp.exceptions import PermanentlyClosedException
 from erp.imports.serializers import ErpImportSerializer
 from erp.models import ACTIVITY_GROUPS, Activite, Erp, ExternalSource
@@ -115,7 +116,7 @@ class Command(BaseCommand):
                 data["entree_largeur_mini"] = 80
 
             elif libelle == "Ascenseur aux normes" and is_large_establishment:
-                data["accueil_ascenseur_etage"] = True
+                data["accueil_ascenseur_etage"] = schema.ACCUEIL_ASCENSEUR_ETAGE_OUI
                 data["accueil_ascenseur_etage_pmr"] = True
 
             elif libelle == "Douche avec assise + espace de circulation" and is_hosting:

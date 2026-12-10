@@ -120,7 +120,7 @@ const rules = [
   },
   {
     source: 'accueil_ascenseur_etage',
-    values: ['True'],
+    values: ['oui'],
     targets: ['accueil_ascenseur_etage_pmr'],
   },
   {

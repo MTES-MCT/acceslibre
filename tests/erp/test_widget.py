@@ -3,8 +3,10 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.html import escape
 
+from erp import schema
 from erp.models import Accessibilite
 from erp.widget_utils import (
+    get_accueil_ascenseur_etage,
     get_aire_de_jeux_label,
     get_douches_label,
     get_salle_consultation_label,
@@ -273,3 +275,36 @@ def test_widget_hides_sports_equipment_section_when_unknown(client):
     content = response.content.decode()
     assert "Équipements sportifs" not in content
     assert "equipements-sportifs-widget.png" not in content
+
+
+@pytest.mark.parametrize(
+    "ascenseur_etage, ascenseur_etage_pmr, expected_label",
+    (
+        pytest.param(None, None, None, id="unknown"),
+        pytest.param(schema.ACCUEIL_ASCENSEUR_ETAGE_NON, None, "Étages non desservis par un ascenseur", id="no"),
+        pytest.param(schema.ACCUEIL_ASCENSEUR_ETAGE_OUI, None, "Étages desservis par un ascenseur", id="yes"),
+        pytest.param(schema.ACCUEIL_ASCENSEUR_ETAGE_OUI, True, "Étages desservis par un ascenseur PMR", id="yes_pmr"),
+        pytest.param(
+            schema.ACCUEIL_ASCENSEUR_ETAGE_OUI, False, "Étages desservis par un ascenseur non PMR", id="yes_not_pmr"
+        ),
+        pytest.param(
+            schema.ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC, None, None, id="no_floor_open_to_the_public"
+        ),
+    ),
+)
+def test_get_accueil_ascenseur_etage(ascenseur_etage, ascenseur_etage_pmr, expected_label):
+    access = Accessibilite(accueil_ascenseur_etage=ascenseur_etage, accueil_ascenseur_etage_pmr=ascenseur_etage_pmr)
+
+    with translation.override("fr"):
+        assert get_accueil_ascenseur_etage(access) == expected_label
+
+
+@pytest.mark.django_db
+def test_widget_hides_floor_elevator_section_when_no_floor_open_to_the_public(client):
+    access = AccessibiliteFactory(accueil_ascenseur_etage=schema.ACCUEIL_ASCENSEUR_ETAGE_PAS_ETAGE_OUVERT_PUBLIC)
+
+    with translation.override("fr"):
+        response = client.get(reverse("widget_erp_uuid", kwargs={"uuid": access.erp.uuid}))
+
+    assert response.status_code == 200
+    assert "ascenseur_etage_pmr.png" not in response.content.decode()

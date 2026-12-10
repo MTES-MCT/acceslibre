@@ -8,6 +8,7 @@ from django.db import connection
 from django.db.utils import IntegrityError
 from django.test.utils import CaptureQueriesContext
 
+from erp import schema
 from erp.exceptions import MergeException
 from erp.models import ACTIVITY_GROUPS, Accessibilite, Activite, ActivitiesGroup, ActivitySuggestion, Erp
 from tests.factories import (
@@ -1146,7 +1147,9 @@ class TestAccessibility:
         activity = ActiviteFactory(slug="ecole", nom="École")
         ActivitiesGroupFactory(activities=[activity], name="Etablissements scolaires")
         erp = ErpFactory(activite=activity)
-        access = AccessibiliteFactory(erp=erp, accueil_ascenseur_etage=True, accueil_ascenseur_etage_pmr=True)
+        access = AccessibiliteFactory(
+            erp=erp, accueil_ascenseur_etage=schema.ACCUEIL_ASCENSEUR_ETAGE_OUI, accueil_ascenseur_etage_pmr=True
+        )
 
         exposed = access.get_exposed_fields()
 
@@ -1171,13 +1174,13 @@ class TestAccessibility:
         activity = ActiviteFactory(slug="ecole", nom="École")
         ActivitiesGroupFactory(activities=[activity], name="Etablissements scolaires")
         erp = ErpFactory(activite=activity)
-        access = AccessibiliteFactory(erp=erp, accueil_ascenseur_etage=False)
+        access = AccessibiliteFactory(erp=erp, accueil_ascenseur_etage=schema.ACCUEIL_ASCENSEUR_ETAGE_NON)
 
         exposed = access.get_exposed_fields()
         assert "accueil_ascenseur_etage" in exposed
         assert "accueil_ascenseur_etage_pmr" not in exposed
 
-        access.accueil_ascenseur_etage = True
+        access.accueil_ascenseur_etage = schema.ACCUEIL_ASCENSEUR_ETAGE_OUI
         access.save()
         exposed = access.get_exposed_fields()
         assert "accueil_ascenseur_etage_pmr" in exposed

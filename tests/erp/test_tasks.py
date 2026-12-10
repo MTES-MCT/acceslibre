@@ -1,5 +1,6 @@
 from pytest import mark
 
+from erp import schema
 from erp.models import ACTIVITY_GROUPS
 from erp.tasks import compute_access_completion_rate
 from tests.factories import AccessibiliteFactory, ActiviteFactory, ActivitiesGroupFactory, ErpFactory
@@ -94,7 +95,7 @@ def test_compute_completion_rate_school():
 
     print(access.get_exposed_fields())
 
-    access.accueil_ascenseur_etage = True
+    access.accueil_ascenseur_etage = schema.ACCUEIL_ASCENSEUR_ETAGE_OUI
     access.save()
 
     compute_access_completion_rate(access.pk)
@@ -337,7 +338,7 @@ def test_compute_completion_rate_large_establishments():
     # "accueil_ascenseur_etage_pmr" must not be exposed as long as "accueil_ascenseur_etage" is not truthy
     assert "accueil_ascenseur_etage_pmr" not in exposed_fields
 
-    access.accueil_ascenseur_etage = True
+    access.accueil_ascenseur_etage = schema.ACCUEIL_ASCENSEUR_ETAGE_OUI
     access.save()
     compute_access_completion_rate(access.pk)
     access.refresh_from_db()
