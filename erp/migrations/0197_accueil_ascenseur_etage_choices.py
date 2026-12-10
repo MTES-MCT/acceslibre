@@ -20,7 +20,7 @@ def choices_to_booleans(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("erp", "0194_accessibilite_completion_rate_index"),
+        ("erp", "0196_add_source_doctolib"),
     ]
 
     operations = [
