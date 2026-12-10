@@ -1,11 +1,12 @@
 import csv
+import io
 
 import pytest
 from django.core.management import call_command
 
 from erp.management.commands.import_doctolib import Command
 from erp.models import Accessibilite, Activite, Erp, ExternalSource
-from tests.factories import ActiviteFactory, ErpFactory
+from tests.factories import ActiviteFactory, CommuneFactory, ErpFactory
 
 
 def _record(**overrides):
@@ -127,6 +128,7 @@ class TestAccessibilityMapping:
         ]
 
 
+@pytest.mark.django_db
 class TestExistingAccessibility:
     def test_build_data_keeps_existing_parent_for_validation(self):
         erp = Erp(
@@ -246,6 +248,7 @@ def test_command_updates_existing_erp_without_overwriting(tmp_path):
 @pytest.mark.django_db
 def test_command_creates_erp_and_skips_blank_names(tmp_path):
     ActiviteFactory(nom="Médecin généraliste")
+    CommuneFactory(nom="Paris", code_postaux=["75002"])
 
     csv_path = tmp_path / "doctolib.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as file:
@@ -266,9 +269,569 @@ def test_command_creates_erp_and_skips_blank_names(tmp_path):
     assert Erp.objects.count() == 1
     erp = Erp.objects.get()
     assert erp.nom == "Cabinet médical"
+    assert erp.published is True
     assert erp.accessibilite.entree_plain_pied is True
     assert erp.accessibilite.accueil_cheminement_plain_pied is True
     assert erp.accessibilite.entree_dispositif_appel is True
     assert erp.accessibilite.entree_dispositif_appel_type == ["interphone"]
     assert erp.sources.get(source=ExternalSource.SOURCE_DOCTOLIB).source_id == "123456"
     assert erp.sources.get(source=ExternalSource.SOURCE_ANNUAIRE_SANTE).source_id == "10000000001"
+
+
+def _write_records(tmp_path, *records):
+    csv_path = tmp_path / "doctolib.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(_record().keys()))
+        writer.writeheader()
+        for record in records:
+            writer.writerow(record)
+    return str(csv_path)
+
+
+@pytest.mark.django_db
+def test_command_enriches_existing_erp_with_empty_name(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp = ErpFactory(
+        pk=42,
+        nom="Cabinet existant",
+        commune="Paris",
+        code_postal="75002",
+        activite__nom="Médecin généraliste",
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id acceslibre final sans": "42",
+                "Nom": "",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    erp.refresh_from_db()
+    assert Erp.objects.count() == 1
+    assert erp.nom == "Cabinet existant"
+    assert erp.accessibilite.sanitaires_presence is True
+    assert erp.sources.get(source=ExternalSource.SOURCE_DOCTOLIB).source_id == "123456"
+    assert erp.sources.get(source=ExternalSource.SOURCE_ANNUAIRE_SANTE).source_id == "10000000001"
+
+
+@pytest.mark.django_db
+def test_command_enriches_existing_erp_by_doctolib_id_with_empty_name(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp = ErpFactory(
+        nom="Cabinet existant",
+        commune="Paris",
+        code_postal="75002",
+        activite__nom="Médecin généraliste",
+    )
+    ExternalSource.objects.create(erp=erp, source=ExternalSource.SOURCE_DOCTOLIB, source_id="123456")
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id acceslibre final sans": "",
+                "Nom": " ",
+                "patient_reception.has_provider_disability_experience": "true",
+            }
+        ),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    erp.refresh_from_db()
+    assert Erp.objects.count() == 1
+    assert erp.nom == "Cabinet existant"
+    assert erp.accessibilite.accueil_soignant is True
+
+
+@pytest.mark.django_db
+def test_command_skips_creation_without_accessibility_data(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+
+    path = _write_records(tmp_path, _record())
+
+    stdout = io.StringIO()
+    call_command("import_doctolib", file=path, stdout=stdout)
+
+    assert Erp.objects.count() == 0
+    assert "Import Doctolib : 1 ligne(s) à traiter" in stdout.getvalue()
+    assert "Ligne 1/1" in stdout.getvalue()
+    assert "Ignorés (accessibilité vide) : 1" in stdout.getvalue()
+
+
+@pytest.mark.django_db
+def test_command_uses_csv_coordinates_without_geocoding(tmp_path, monkeypatch):
+    ActiviteFactory(nom="Médecin généraliste")
+    CommuneFactory(nom="Paris", code_postaux=["75002"])
+
+    def fail(*args, **kwargs):
+        raise AssertionError("geocoder must not be called")
+
+    monkeypatch.setattr("erp.imports.serializers.geocoder.geocode", fail)
+
+    path = _write_records(tmp_path, _record(**{"wheelchair_route.has_step_free_access": "true"}))
+
+    call_command("import_doctolib", file=path)
+
+    erp = Erp.objects.get()
+    assert erp.geom.x == pytest.approx(2.34)
+    assert erp.geom.y == pytest.approx(48.86)
+
+
+@pytest.mark.django_db
+def test_command_updates_sources_without_accessibility_data(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp = ErpFactory(
+        pk=42,
+        nom="Cabinet existant",
+        commune="Paris",
+        code_postal="75002",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(**{"id acceslibre final sans": "42", "rpps": "99999999999"}),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    erp.refresh_from_db()
+    assert Erp.objects.count() == 1
+    assert erp.accessibilite.entree_porte_presence is True
+    assert erp.sources.get(source=ExternalSource.SOURCE_DOCTOLIB).source_id == "123456"
+    assert erp.sources.get(source=ExternalSource.SOURCE_ANNUAIRE_SANTE).source_id == "99999999999"
+
+
+@pytest.mark.django_db
+def test_command_creates_erp_with_same_address_but_different_name(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    CommuneFactory(nom="Paris", code_postaux=["75002"])
+    ErpFactory(
+        nom="Autre cabinet",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(tmp_path, _record(**{"wheelchair_route.has_step_free_access": "true"}))
+
+    call_command("import_doctolib", file=path)
+
+    assert Erp.objects.count() == 2
+    assert Erp.objects.filter(nom="Cabinet médical").exists()
+
+
+@pytest.mark.django_db
+def test_command_skips_creation_with_same_name_and_address(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    ErpFactory(
+        nom="Cabinet médical",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(tmp_path, _record(**{"wheelchair_route.has_step_free_access": "true"}))
+
+    call_command("import_doctolib", file=path)
+
+    assert Erp.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_command_creates_erp_when_rpps_is_shared_but_name_differs(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    CommuneFactory(nom="Paris", code_postaux=["75002"])
+    existing = ErpFactory(
+        nom="Autre cabinet",
+        commune="Lyon",
+        code_postal="69002",
+        numero="10",
+        voie="Rue de la République",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+    ExternalSource.objects.create(
+        erp=existing,
+        source=ExternalSource.SOURCE_ANNUAIRE_SANTE,
+        source_id="10000000001",
+    )
+
+    path = _write_records(tmp_path, _record(**{"wheelchair_route.has_step_free_access": "true"}))
+
+    call_command("import_doctolib", file=path)
+
+    assert Erp.objects.count() == 2
+    assert Erp.objects.filter(nom="Cabinet médical").exists()
+
+
+@pytest.mark.django_db
+def test_command_updates_by_acceslibre_id_without_duplicate_check(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    target = ErpFactory(
+        pk=42,
+        nom="Cabinet cible",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+    ErpFactory(
+        nom="Autre cabinet",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id acceslibre final sans": "42",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    target.refresh_from_db()
+    assert Erp.objects.count() == 2
+    assert target.accessibilite.sanitaires_presence is True
+
+
+@pytest.mark.django_db
+def test_command_updates_all_erps_for_multi_erp_doctolib_id(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp_a = ErpFactory(
+        pk=101,
+        nom="Cabinet A",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+    erp_b = ErpFactory(
+        pk=102,
+        nom="Cabinet B",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id docto": "777777",
+                "id acceslibre final sans": "101",
+                "Nom": "Cabinet A",
+                "rpps": "10000000001",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "777777",
+                "id acceslibre final sans": "102",
+                "Nom": "Cabinet B",
+                "rpps": "10000000002",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    assert Erp.objects.count() == 2
+    for erp, expected_rpps in ((erp_a, "10000000001"), (erp_b, "10000000002")):
+        erp.refresh_from_db()
+        erp.accessibilite.refresh_from_db()
+        assert erp.accessibilite.sanitaires_presence is True
+        assert erp.sources.get(source=ExternalSource.SOURCE_DOCTOLIB).source_id == "777777"
+        assert erp.sources.get(source=ExternalSource.SOURCE_ANNUAIRE_SANTE).source_id == expected_rpps
+
+
+@pytest.mark.django_db
+def test_command_updates_only_matched_erp_for_single_doctolib_id(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    target = ErpFactory(
+        pk=201,
+        nom="Cabinet cible",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+    other = ErpFactory(
+        nom="Autre cabinet",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id docto": "888888",
+                "id acceslibre final sans": "201",
+                "Nom": "Cabinet cible",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    call_command("import_doctolib", file=path)
+
+    target.refresh_from_db()
+    target.accessibilite.refresh_from_db()
+    other.refresh_from_db()
+    other.accessibilite.refresh_from_db()
+    assert Erp.objects.count() == 2
+    assert target.accessibilite.sanitaires_presence is True
+    assert target.sources.get(source=ExternalSource.SOURCE_DOCTOLIB).source_id == "888888"
+    assert not other.sources.filter(source=ExternalSource.SOURCE_DOCTOLIB).exists()
+    assert other.accessibilite.sanitaires_presence is None
+
+
+@pytest.mark.django_db
+def test_command_updates_available_erps_when_multi_erp_group_has_missing_erp(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp = ErpFactory(
+        pk=301,
+        nom="Cabinet A",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id docto": "999999",
+                "id acceslibre final sans": "301",
+                "Nom": "Cabinet A",
+                "rpps": "10000000001",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "999999",
+                "id acceslibre final sans": "999999",
+                "Nom": "Cabinet B",
+                "rpps": "10000000002",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    stdout = io.StringIO()
+    call_command("import_doctolib", file=path, stdout=stdout)
+
+    erp.refresh_from_db()
+    erp.accessibilite.refresh_from_db()
+    assert Erp.objects.count() == 1
+    assert erp.accessibilite.sanitaires_presence is True
+    assert "Groupes multi-ERP : 1 id(s) docto, 2 ERP à mettre à jour" in stdout.getvalue()
+    assert "Ignorés (ERP introuvable) : 1" in stdout.getvalue()
+
+
+@pytest.mark.django_db
+def test_command_dry_run_updates_erp_without_accessibility_without_writing(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    erp = ErpFactory(
+        pk=42,
+        nom="Cabinet existant",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id acceslibre final sans": "42",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+
+    stdout = io.StringIO()
+    call_command("import_doctolib", file=path, dry_run=True, stdout=stdout)
+
+    erp.refresh_from_db()
+    assert not erp.has_accessibilite()
+    assert "Mis à jour : 1" in stdout.getvalue()
+
+
+@pytest.mark.django_db
+def test_command_writes_per_line_report(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    CommuneFactory(nom="Paris", code_postaux=["75002"])
+    ErpFactory(
+        pk=42,
+        nom="Cabinet existant",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id docto": "111",
+                "id acceslibre final sans": "42",
+                "Nom": "Cabinet existant",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "222",
+                "Nom": "Nouveau cabinet",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "333",
+                "Nom": "",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+    report_path = tmp_path / "report.csv"
+
+    call_command("import_doctolib", file=path, report_file=str(report_path))
+
+    with report_path.open(encoding="utf-8", newline="") as report_file:
+        rows = list(csv.DictReader(report_file))
+
+    assert len(rows) == 3
+    assert rows[0]["action"] == "updated"
+    assert rows[0]["erp_id"] == "42"
+    assert rows[1]["action"] == "created"
+    assert rows[1]["erp_id"]
+    assert rows[2]["action"] == "skipped_no_name"
+    assert rows[0]["dry_run"] == "non"
+
+
+@pytest.mark.django_db
+def test_command_report_lists_every_erp_of_multi_erp_group(tmp_path):
+    ActiviteFactory(nom="Médecin généraliste")
+    ErpFactory(
+        pk=101,
+        nom="Cabinet A",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+    ErpFactory(
+        pk=102,
+        nom="Cabinet B",
+        commune="Paris",
+        code_postal="75002",
+        numero="1",
+        voie="Rue de la Paix",
+        activite__nom="Médecin généraliste",
+        with_accessibility=True,
+        accessibilite__entree_porte_presence=True,
+    )
+
+    path = _write_records(
+        tmp_path,
+        _record(
+            **{
+                "id docto": "777777",
+                "id acceslibre final sans": "101",
+                "Nom": "Cabinet A",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "777777",
+                "id acceslibre final sans": "102",
+                "Nom": "Cabinet B",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+        _record(
+            **{
+                "id docto": "777777",
+                "id acceslibre final sans": "101",
+                "Nom": "Cabinet A",
+                "equipment.has_accessible_restroom": "true",
+            }
+        ),
+    )
+    report_path = tmp_path / "report.csv"
+
+    call_command("import_doctolib", file=path, report_file=str(report_path))
+
+    with report_path.open(encoding="utf-8", newline="") as report_file:
+        rows = list(csv.DictReader(report_file))
+
+    assert [(row["action"], row["erp_id"]) for row in rows] == [
+        ("updated", "101"),
+        ("updated", "102"),
+        ("skipped_multi_duplicate", ""),
+    ]

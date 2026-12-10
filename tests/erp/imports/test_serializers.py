@@ -495,3 +495,31 @@ def test_erp_duplicate():
 
     assert serializer.is_valid() is False
     assert "Potentiel doublon par nom/75m" in str(serializer.errors["non_field_errors"])
+
+
+@pytest.mark.django_db
+def test_erp_duplicate_same_name_only_allows_different_name():
+    boulangerie = ActiviteFactory(nom="Boulangerie")
+    erp = ErpFactory(geom=Point(3, 43), activite=boulangerie, nom="Ancienne boulangerie")
+    CommuneFactory(nom=erp.commune, code_postaux=[erp.code_postal])
+
+    data = {
+        "numero": erp.numero,
+        "voie": erp.voie,
+        "code_postal": erp.code_postal,
+        "commune": erp.commune,
+        "nom": "Marie Blachère",
+        "activite": "Boulangerie",
+        "accessibilite": {"entree_porte_presence": True},
+        "latitude": erp.geom.x,
+        "longitude": erp.geom.y,
+    }
+    serializer = ErpImportSerializer(data=data, duplicate_same_name_only=True)
+
+    assert serializer.is_valid(), serializer.errors
+
+    data["nom"] = erp.nom
+    serializer = ErpImportSerializer(data=data, duplicate_same_name_only=True)
+
+    assert serializer.is_valid() is False
+    assert "Potentiel doublon par activité/adresse postale" in str(serializer.errors["non_field_errors"])

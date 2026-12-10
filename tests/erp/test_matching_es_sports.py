@@ -158,3 +158,44 @@ def test_match_installations_keeps_different_address_as_candidate():
     assert len(candidates) == 1
     assert candidates[0]["nearby"][0]["candidate"] is candidate
     assert not not_found
+
+
+def test_match_installations_can_skip_distance_check():
+    installation = _installation()
+    # ~1.1 km away: rejected when the proximity check is enabled.
+    candidate = make_candidate(
+        "uuid", "Piscine municipale", "1 rue du Stade 43000 Le Puy-en-Velay", "Le Puy-en-Velay", 3.88, 45.05
+    )
+
+    confirmed, candidates, not_found = match_installations(
+        {installation["inst_numero"]: installation},
+        [candidate],
+        max_distance_m=100,
+        min_address_score=90,
+        check_distance=False,
+    )
+
+    assert len(confirmed) == 1
+    assert confirmed[0]["candidate"] is candidate
+    assert not candidates
+    assert not not_found
+
+
+def test_match_installations_without_coordinates_matches_on_address_only():
+    installation = _installation(lon=None, lat=None)
+    candidate = make_candidate(
+        "uuid", "Piscine municipale", "1 rue du Stade 43000 Le Puy-en-Velay", "Le Puy-en-Velay", None, None
+    )
+
+    confirmed, candidates, not_found = match_installations(
+        {installation["inst_numero"]: installation},
+        [candidate],
+        min_address_score=90,
+        check_distance=False,
+    )
+
+    assert len(confirmed) == 1
+    assert confirmed[0]["candidate"] is candidate
+    assert confirmed[0]["distance"] is None
+    assert not candidates
+    assert not not_found
