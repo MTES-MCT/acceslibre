@@ -34,6 +34,7 @@ SITE_NAME = "acceslibre"
 SITE_HOST = "acceslibre.beta.gouv.fr"
 SITE_ROOT_URL = f"https://{SITE_HOST}"
 SECRET_KEY = env("SECRET_KEY")
+SECRET_KEY_FALLBACKS = [key.strip() for key in env("SECRET_KEY_FALLBACKS", default="").split(",") if key.strip()]
 
 USE_DEBUG_TOOLBAR = env("DJANGO_DEBUG_TOOLBAR", default=False)
 
