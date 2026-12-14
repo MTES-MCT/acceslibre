@@ -372,13 +372,6 @@ BREVO_API_HOST = env("BREVO_API_HOST", default="https://api.brevo.com/v3")
 TRANSFER_EXPIRATION_MINUTES = env.int("TRANSFER_EXPIRATION_MINUTES", default=14 * 24 * 60)
 TRANSFER_REMINDER_MINUTES = env.int("TRANSFER_REMINDER_MINUTES", default=7 * 24 * 60)
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_USE_TLS = True
-EMAIL_USE_SSL = False
-EMAIL_HOST = env("EMAIL_HOST")
-EMAIL_PORT = env.int("EMAIL_PORT")
-EMAIL_HOST_USER = env("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 DEFAULT_EMAIL = "support@acceslibre.beta.gouv.fr"
 DEFAULT_FROM_EMAIL = f"L'équipe {SITE_NAME} <{DEFAULT_EMAIL}>"
 MANAGERS_EMAIL = "contact@acceslibre.beta.gouv.fr"
