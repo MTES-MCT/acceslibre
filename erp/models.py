@@ -389,6 +389,7 @@ class ExternalSource(models.Model):
     SOURCE_ANNUAIRE_SANTE = "annuaire-sante"
     SOURCE_PANORAMAX = "panoramax"
     SOURCE_APIDAE = "apidae"
+    SOURCE_ED_NAT = "ed_nat"
     SOURCE_CHOICES = (
         (SOURCE_ACCESLIBRE, translate_lazy("Base de données Acceslibre")),
         (SOURCE_ACCEO, translate_lazy("Acceo")),
@@ -421,6 +422,7 @@ class ExternalSource(models.Model):
         (SOURCE_ANNUAIRE_SANTE, translate_lazy("Annuaire Santé")),
         (SOURCE_PANORAMAX, translate_lazy("Panoramax")),
         (SOURCE_APIDAE, translate_lazy("Apidae")),
+        (SOURCE_ED_NAT, translate_lazy("Éducation nationale")),
     )
 
     erp = models.ForeignKey(
