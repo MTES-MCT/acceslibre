@@ -51,8 +51,6 @@ fileignoreconfig:
   checksum: 07f7fb0fbd7c587d43aad69f87e892107a6e80c8d5a5145d608905485a4f2011
 - filename: tests/stats/tests.py
   checksum: 3d899b94bc836e0f97b282d569ca27b513be6df54cf718e96a944a99b634444d
-- filename: .env.sample
-  checksum: af8d76111c98945b43e1364883775ceedf5cb48feb99e4bdff9f1503883e2c73
 - filename: erp/management/commands/import_apidae.py
   checksum: 0bf117b99f9b76db4824cfe5aec647f455eaeb4e57c96425b90e6c580302a972
 - filename: .github/workflows/lint.yml
@@ -149,8 +147,6 @@ fileignoreconfig:
   checksum: a4454ceebb971acecd21a09ec7f05909052256277c50ef6b84c79741ec931fb8
 - filename: erp/transfer_requests.py
   checksum: d0d41b9619cc19ebd77babead8f6bf9ec239d82a902548a742e14a37abcb3b2d
-- filename: core/settings.py
-  checksum: 0e48806311b6b9c6761b37a949199e12a4cebc5916258f7cee0167717cd91614
 - filename: erp/management/commands/process_erp_transfer_requests.py
   checksum: d3c86f419766b27fb4ec5335b9780f82b016636db1b446fd143beb832194bee9
 - filename: erp/schema.py
@@ -163,5 +159,9 @@ fileignoreconfig:
   checksum: e0eefb403da02e3262c8485c8f98b30f230e0482da9a573a345d9c5cce2a2f18
 - filename: tests/erp/provider/test_geocoder.py
   checksum: bd39ceb9ee2821b0c9b5b7ca12b4f69fd6c5954d621ed9ce5b3dd593f0d816b1
+- filename: .env.sample
+  checksum: ee0dfc94ee7d8490050b5f192100cef124d589f5292ec5469e8daf86e8e1ab25
+- filename: core/settings.py
+  checksum: 0c6c391cab1d7f0d4fe98c2f15c11ae0221bb872aac21653c81fa7398224e38d
 - filename: erp/management/commands/matching_ednat_import_1.py
   checksum: 419d0ba21f741fb555f72fb91f35744604c8378ee77808cc0de668a1379864dc
