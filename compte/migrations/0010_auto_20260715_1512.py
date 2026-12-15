@@ -89,5 +89,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(migrate_legacy_keys, reverse_migration),
+        migrations.RunPython(migrate_legacy_keys, reverse_migration, elidable=True),
     ]

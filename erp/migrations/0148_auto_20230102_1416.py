@@ -45,4 +45,6 @@ class Migration(MigrationIgnoredInTest):
         ("erp", "0147_erp_erp_erp_publish_c6bbad_idx"),
     ]
 
-    operations = [migrations.RunPython(update_sanitaires_adaptes_to_bool, update_sanitaires_adaptes_to_int)]
+    operations = [
+        migrations.RunPython(update_sanitaires_adaptes_to_bool, update_sanitaires_adaptes_to_int, elidable=True)
+    ]

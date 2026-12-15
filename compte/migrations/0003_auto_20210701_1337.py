@@ -16,5 +16,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(add_preferences_to_users),
+        migrations.RunPython(add_preferences_to_users, elidable=True),
     ]
