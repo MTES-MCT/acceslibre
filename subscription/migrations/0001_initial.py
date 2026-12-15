@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("erp", "0001_squashed_0140_auto_20220901_1426"),
+        ("erp", "0001_squashed_0197_add_source_ed_nat"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
