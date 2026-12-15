@@ -173,6 +173,45 @@ def test_widget_tracking_remove_query_string(setup_redis_mock):
 
 
 @pytest.mark.django_db
+def test_widget_tracking_with_referer_header(setup_redis_mock):
+    cache.clear()
+    erp = ErpFactory(with_accessibility=True)
+    c = Client()
+
+    response = c.get(
+        reverse("widget_erp_uuid", kwargs={"uuid": erp.uuid}),
+        HTTP_REFERER="http://test_widget_external_website.tld/path/?utm=foo",
+    )
+    assert response.status_code == 200
+
+    call_command("flush_widget_stats")
+
+    event = WidgetEvent.objects.get()
+    assert event.views == 1
+    assert event.domain == "test_widget_external_website.tld"
+    assert event.referer_url == "http://test_widget_external_website.tld/path/"
+
+
+@pytest.mark.django_db
+def test_widget_tracking_with_origin_header(setup_redis_mock):
+    cache.clear()
+    erp = ErpFactory(with_accessibility=True)
+    c = Client()
+
+    response = c.get(
+        reverse("widget_erp_uuid", kwargs={"uuid": erp.uuid}),
+        HTTP_ORIGIN="http://test_widget_origin.tld",
+    )
+    assert response.status_code == 200
+
+    call_command("flush_widget_stats")
+
+    event = WidgetEvent.objects.get()
+    assert event.views == 1
+    assert event.domain == "test_widget_origin.tld"
+
+
+@pytest.mark.django_db
 def test_widget_tracking_multiple_views(setup_redis_mock):
     cache.clear()
     erp = ErpFactory(with_accessibility=True)

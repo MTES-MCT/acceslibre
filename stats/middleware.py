@@ -9,16 +9,20 @@ class TrackStatsWidget:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    def _get_origin(self, request):
+        return request.headers.get("X-OriginUrl") or request.headers.get("Referer") or request.headers.get("Origin")
+
     def _should_track_request(self, request):
+        origin = self._get_origin(request)
         return (
             request.resolver_match
             and request.resolver_match.url_name == "widget_erp_uuid"
-            and request.headers.get("X-OriginUrl")
-            and Site.objects.get_current().domain not in request.headers.get("X-OriginUrl")
+            and origin
+            and Site.objects.get_current().domain not in origin
         )
 
     def _update_event(self, request):
-        referer = request.headers.get("X-OriginUrl")
+        referer = self._get_origin(request)
         referer = referer[:199]
         referer = urljoin(referer, urlparse(referer).path)
         domain = urlparse(referer).netloc or referer
