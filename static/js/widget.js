@@ -52,6 +52,18 @@
     return url.toString()
   }
 
+  function _getReferrer() {
+    try {
+      const url = new URL(window.location.href)
+      if (!url.origin || url.origin === 'null') {
+        return ''
+      }
+      return url.origin + url.pathname
+    } catch (e) {
+      return ''
+    }
+  }
+
   function closeModal(dialog, trigger) {
     dialog.setAttribute('aria-hidden', true)
 
@@ -225,7 +237,8 @@
   function openAccessibilityModal(uuid, callback = null, lang = null) {
     fetch(_getWidgetURL(uuid, { lang: lang }), {
       method: 'GET',
-      headers: { 'X-OriginUrl': window.location },
+      referrer: _getReferrer(),
+      referrerPolicy: 'no-referrer-when-downgrade',
     })
       .then(function (response) {
         return response.text()
@@ -275,7 +288,8 @@
     var erpPK = container.getAttribute('data-pk')
     fetch(_getWidgetURL(erpPK, { nonce: nonce, lang: container.getAttribute('data-lang') }), {
       method: 'GET',
-      headers: { 'X-OriginUrl': window.location },
+      referrer: _getReferrer(),
+      referrerPolicy: 'no-referrer-when-downgrade',
     })
       .then(function (response) {
         return response.text()
