@@ -13,6 +13,7 @@ from erp.schema import FIELDS
 
 TRUE_VALUES = ["true", "True", "TRUE", "1", "vrai", "Vrai", "VRAI", "oui", "Oui", "OUI", True]
 FALSE_VALUES = ["false", "False", "FALSE", "0", "faux", "Faux", "FAUX", "non", "Non", "NON", False]
+ACCUEIL_ASCENSEUR_ETAGE_VALUES = [value for value, _ in schema.ACCUEIL_ASCENSEUR_ETAGE_CHOICES if value is not None]
 
 
 class NullBooleanField(serializers.Field):
@@ -110,6 +111,18 @@ class AccessibilityImportSerializer(serializers.ModelSerializer):
     sanitaires_adaptes = NullBooleanField(required=False, allow_null=True)
     sanitaires_urinoirs = NullBooleanField(required=False, allow_null=True)
     conformite = NullBooleanField(required=False, allow_null=True)
+    # NOTE: this field used to be a boolean, the error tells the API consumers about the type change
+    accueil_ascenseur_etage = serializers.ChoiceField(
+        choices=ACCUEIL_ASCENSEUR_ETAGE_VALUES,
+        required=False,
+        allow_null=True,
+        error_messages={
+            "invalid_choice": (
+                "« {input} » n'est pas un choix valide. Ce champ n'est plus un booléen mais une chaîne de caractères, "
+                f"valeurs possibles : {', '.join(ACCUEIL_ASCENSEUR_ETAGE_VALUES)} (ou null si inconnu ou sans objet)."
+            )
+        },
+    )
 
     class Meta:
         model = Accessibilite

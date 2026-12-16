@@ -6,6 +6,7 @@ import pytest
 import requests
 from django.contrib.gis.geos import Point
 
+from erp import schema
 from erp.exceptions import PermanentlyClosedException
 from erp.models import Activite, Commune, Erp, ExternalSource
 from tests.factories import ActiviteFactory, ErpFactory
@@ -156,7 +157,7 @@ class TestGetMappedAccessInfo:
         info = [{"libelleFr": "Ascenseur aux normes"}]
         assert command._get_mapped_access_info(info, False, False) == {}
         data = command._get_mapped_access_info(info, True, False)
-        assert data["accueil_ascenseur_etage"] is True
+        assert data["accueil_ascenseur_etage"] == schema.ACCUEIL_ASCENSEUR_ETAGE_OUI
         assert data["accueil_ascenseur_etage_pmr"] is True
 
     def test_shower_only_when_hosting(self, command):
