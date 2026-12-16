@@ -103,8 +103,6 @@ fileignoreconfig:
   checksum: 0f4c672186ec911ab894964c529270b21b33577f89471b1991aae14c2bba5de1
 - filename: compte/migrations/0009_userapikey.py
   checksum: 41df5a33bf852a149d6d54fabde1c55955f8290d50cdf7203b93d879a6278542
-- filename: compte/migrations/0010_auto_20260715_1512.py
-  checksum: d1a902acd238fb94e179d809d5ef3ac8c5c027a6a0581e61f8844a91f6aa8f93
 - filename: api/throttling.py
   checksum: d97a8420cfd750484e125234abddadc773e41830fcf76c5ecfbf943e8017cd52
 - filename: tests/api/test_permissions.py
@@ -167,3 +165,14 @@ fileignoreconfig:
   checksum: 0a1421539d8f453c430390afd3643ebaf270211be5214f9a9a987d50b5d75f7d
 - filename: core/settings.py
   checksum: a02d875e36c1a160c7250085402579adc51dcbf317df2ea8001b5594d8389eb8
+- filename: compte/migrations/0010_auto_20260715_1512.py
+  checksum: 07d7f83d71a07be4a34c6ecdb04555ec2563bc456118845a4595af5cbcd5d37f
+- filename: erp/migrations/0198_alter_accessibilite_accueil_personnels.py
+  checksum: ab9af10f1e408c9beced74ad8c450d0cb99ad70ebb0911c05f686c1687292fce
+- filename: compte/migrations/0001_squashed_0011_userapikey_description.py
+  checksum: 499d8b3d33c20d7584b9c35690052c56c026dea8264481c0c70135bcc6e2dbd4
+- filename: contact/migrations/0001_squashed_0010_alter_faq_section.py
+  checksum: 2103fcae25397a25a95e017aca39aff91b9bf53c1453aeb3a7999265b637a5da
+- filename: contact/migrations/0010_alter_faq_section.py
+  checksum: bb51de90f49967e12c18c6cc7b1257558bea090f954e5ac6baf4764d963723e0
+version: "1.0"
