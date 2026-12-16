@@ -31,6 +31,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
 from django.utils.translation import gettext as translate
 from django.views.generic import TemplateView
+from django_ratelimit.decorators import ratelimit
 from reversion.views import create_revision
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
@@ -39,6 +40,7 @@ from api.views import WidgetSerializer
 from core.lib import geo, url
 from core.mailer import BrevoMailer
 from core.paginator import CachedCountPaginator
+from core.utils import real_ip_key
 from erp import forms, schema, serializers
 from erp.export.tasks import generate_csv_file
 from erp.forms import CombinedAccessibiliteForm, get_contrib_forms_for_activity
@@ -252,7 +254,15 @@ def _search_commune_code_postal(qs, code_insee):
     )
 
 
+def _search_page_rate(group, request):
+    return settings.FRONT_SEARCH_PAGE_RATE
+
+
+@ratelimit(key=real_ip_key, rate=_search_page_rate, method="GET", block=False)
 def search(request):
+    if getattr(request, "limited", False):
+        return HttpResponse(translate("Trop de requêtes, merci de réessayer dans un instant."), status=429)
+
     filters = cleaned_search_params_as_dict(request.GET)
     queryset = build_queryset(filters, request.GET)
     zoom_level = settings.MAP_DEFAULT_ZOOM
@@ -388,9 +398,9 @@ def search_in_municipality(request, commune_slug):
     municipality = get_object_or_404(Commune, slug=commune_slug)
     filters = cleaned_search_params_as_dict(request.GET)
     base_queryset = Erp.objects.published().with_activity().with_commune()
-    base_queryset = base_queryset.search_what(filters.get("what"))
     postal_code_prefix = municipality.departement.replace("2A", "20").replace("2B", "20")
     queryset = base_queryset.filter(commune=municipality.nom, code_postal__startswith=postal_code_prefix)
+    queryset = queryset.search_what(filters.get("what"))
     paginator = Paginator(queryset, 10)
     pager = paginator.get_page(request.GET.get("page") or 1)
 
@@ -845,19 +855,16 @@ def contrib_global_search(request):
             except RuntimeError as err:
                 error = err
 
-        if what_lower:
-            qs_results_bdd = (
-                Erp.objects.select_related("accessibilite", "activite", "commune_ext")
-                .published()
-                .search_what(what_lower)
-            )
-        else:
-            qs_results_bdd = Erp.objects.select_related("accessibilite", "activite", "commune_ext").published()
+        qs_results_bdd = Erp.objects.select_related("accessibilite", "activite", "commune_ext").published()
 
         if activite:
             qs_results_bdd = qs_results_bdd.filter(activite=activite)
 
         commune, qs_results_bdd = _search_commune_code_postal(qs_results_bdd, request.GET.get("code"))
+
+        if what_lower:
+            qs_results_bdd = qs_results_bdd.search_what(what_lower)
+
         qs_results_bdd = qs_results_bdd[:pagination_size]
         results = acceslibre.parse_etablissements(qs_results_bdd, results)
 

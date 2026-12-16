@@ -183,12 +183,15 @@ class ErpQuerySet(models.QuerySet):
         if not query:
             return self
 
-        qs = self.annotate(similarity=search.TrigramSimilarity("nom", query))
-        qs = qs.annotate(rank=search.SearchRank(F("search_vector"), query))
-        qs = qs.filter(
-            Q(nom__trigram_similar=query) | Q(search_vector=search.SearchQuery(query, config="french_unaccent"))
+        search_query = search.SearchQuery(query, config="french_unaccent")
+        return (
+            self.filter(Q(nom__trigram_similar=query) | Q(search_vector=search_query))
+            .alias(
+                similarity=search.TrigramSimilarity("nom", query),
+                rank=search.SearchRank(F("search_vector"), search_query),
+            )
+            .order_by("-similarity", "-rank")
         )
-        return qs.order_by("-similarity", "-rank")
 
     def having_adapted_parking(self):
         return self.filter(Q(accessibilite__stationnement_pmr=True) | Q(accessibilite__stationnement_ext_pmr=True))
