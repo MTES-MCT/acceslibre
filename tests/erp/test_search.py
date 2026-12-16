@@ -2,6 +2,8 @@ from urllib.parse import urlencode
 
 import pytest
 from django.contrib.gis.geos import Point
+from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 
 from erp.models import Accessibilite, Erp
@@ -461,3 +463,20 @@ def test_search_map_points_at_the_frontend_endpoint(client):
     html = response.content.decode()
     assert f'data-refresh-api-url="{reverse("front_erp_list")}"' in html
     assert reverse("erp-list") not in html
+
+
+@pytest.fixture
+def clear_ratelimit_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.mark.django_db
+@override_settings(RATELIMIT_ENABLE=True, FRONT_SEARCH_PAGE_RATE="1/m")
+def test_search_rate_limited_by_ip(client, clear_ratelimit_cache):
+    response = client.get(reverse("search"))
+    assert response.status_code == 200
+
+    response = client.get(reverse("search"))
+    assert response.status_code == 429
