@@ -11,9 +11,8 @@ import pydyf
 import qrcode
 import reversion
 from django.conf import settings
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.admin.models import CHANGE, LogEntry
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.staticfiles import finders
@@ -433,11 +432,13 @@ class EditorialView(TemplateView):
         return context
 
 
-@staff_member_required
+@admin.site.admin_view  # staff only, with a verified 2FA session
 def erp_remove_source_panoramax(request, erp_slug):
     erp = get_object_or_404(Erp, slug=erp_slug)
-    erp.sources.filter(source=ExternalSource.SOURCE_PANORAMAX).delete()
-    messages.add_message(request, messages.SUCCESS, translate("L'image Panoramax a bien été supprimée."))
+    # A GET comes from the redirect following a 2FA login: go back to the ERP, the user has to confirm the removal there.
+    if request.method == "POST":
+        erp.sources.filter(source=ExternalSource.SOURCE_PANORAMAX).delete()
+        messages.add_message(request, messages.SUCCESS, translate("L'image Panoramax a bien été supprimée."))
     return redirect(reverse("commune_erp", kwargs={"erp_slug": erp_slug, "commune": erp.commune}))
 
 

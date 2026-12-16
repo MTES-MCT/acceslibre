@@ -487,7 +487,6 @@ def test_command_creates_erp_when_rpps_is_shared_but_name_differs(tmp_path):
 def test_command_updates_by_acceslibre_id_without_duplicate_check(tmp_path):
     ActiviteFactory(nom="Médecin généraliste")
     target = ErpFactory(
-        pk=42,
         nom="Cabinet cible",
         commune="Paris",
         code_postal="75002",
@@ -512,7 +511,7 @@ def test_command_updates_by_acceslibre_id_without_duplicate_check(tmp_path):
         tmp_path,
         _record(
             **{
-                "id acceslibre final sans": "42",
+                "id acceslibre final sans": str(target.pk),
                 "equipment.has_accessible_restroom": "true",
             }
         ),
@@ -588,7 +587,6 @@ def test_command_updates_all_erps_for_multi_erp_doctolib_id(tmp_path):
 def test_command_updates_only_matched_erp_for_single_doctolib_id(tmp_path):
     ActiviteFactory(nom="Médecin généraliste")
     target = ErpFactory(
-        pk=201,
         nom="Cabinet cible",
         commune="Paris",
         code_postal="75002",
@@ -614,7 +612,7 @@ def test_command_updates_only_matched_erp_for_single_doctolib_id(tmp_path):
         _record(
             **{
                 "id docto": "888888",
-                "id acceslibre final sans": "201",
+                "id acceslibre final sans": str(target.pk),
                 "Nom": "Cabinet cible",
                 "equipment.has_accessible_restroom": "true",
             }
@@ -717,8 +715,7 @@ def test_command_dry_run_updates_erp_without_accessibility_without_writing(tmp_p
 def test_command_writes_per_line_report(tmp_path):
     ActiviteFactory(nom="Médecin généraliste")
     CommuneFactory(nom="Paris", code_postaux=["75002"])
-    ErpFactory(
-        pk=42,
+    erp = ErpFactory(
         nom="Cabinet existant",
         commune="Paris",
         code_postal="75002",
@@ -734,7 +731,7 @@ def test_command_writes_per_line_report(tmp_path):
         _record(
             **{
                 "id docto": "111",
-                "id acceslibre final sans": "42",
+                "id acceslibre final sans": str(erp.pk),
                 "Nom": "Cabinet existant",
                 "equipment.has_accessible_restroom": "true",
             }
@@ -763,7 +760,7 @@ def test_command_writes_per_line_report(tmp_path):
 
     assert len(rows) == 3
     assert rows[0]["action"] == "updated"
-    assert rows[0]["erp_id"] == "42"
+    assert rows[0]["erp_id"] == str(erp.pk)
     assert rows[1]["action"] == "created"
     assert rows[1]["erp_id"]
     assert rows[2]["action"] == "skipped_no_name"
