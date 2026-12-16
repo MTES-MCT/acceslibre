@@ -164,7 +164,7 @@ fileignoreconfig:
 - filename: erp/management/commands/matching_ednat_import_2.py
   checksum: 0a1421539d8f453c430390afd3643ebaf270211be5214f9a9a987d50b5d75f7d
 - filename: core/settings.py
-  checksum: c39ce73817439c1943cc318c5361081d6d4359802bd3c8270ee732eddb37f494
+  checksum: a02c66c3ffec5bff36c546ad2cfb7af394e88b3d27e27e61e69de0a810d37e6f
 - filename: compte/migrations/0010_auto_20260715_1512.py
   checksum: 07d7f83d71a07be4a34c6ecdb04555ec2563bc456118845a4595af5cbcd5d37f
 - filename: erp/migrations/0198_alter_accessibilite_accueil_personnels.py
@@ -175,4 +175,6 @@ fileignoreconfig:
   checksum: 2103fcae25397a25a95e017aca39aff91b9bf53c1453aeb3a7999265b637a5da
 - filename: contact/migrations/0010_alter_faq_section.py
   checksum: bb51de90f49967e12c18c6cc7b1257558bea090f954e5ac6baf4764d963723e0
+- filename: tests/core/test_admin_access.py
+  checksum: 9abd5cf0e4449e0ef923460617d910c9eff6404085740d2754b62d568217e493
 version: "1.0"

@@ -144,6 +144,12 @@ DEBUG = False
 
 REQUIRE_2FA = True
 
+# Maintenance mode (503 page), driven by the MAINTENANCE_MODE waffle switch.
+# The admin and its 2FA login pages stay reachable, otherwise nobody could log in to turn the switch off.
+MAINTENANCE_MODE_STATE_BACKEND = "core.maintenance.WaffleSwitchBackend"
+MAINTENANCE_MODE_IGNORE_ADMIN_SITE = True
+MAINTENANCE_MODE_IGNORE_URLS = (r"^/account/",)
+
 # Static files
 STATIC_ROOT = os.path.abspath(os.path.join(BASE_DIR, "staticfiles"))
 STATIC_URL = "/static/"

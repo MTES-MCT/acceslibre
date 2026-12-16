@@ -13,6 +13,7 @@ from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 from two_factor.admin import AdminSiteOTPRequired, AdminSiteOTPRequiredMixin
 from two_factor.urls import urlpatterns as tf_urls
+from two_factor.utils import default_device
 from two_factor.views import LoginView as TwoFactorLoginView
 
 from compte.forms import CustomAuthenticationForm, CustomRegistrationForm
@@ -38,10 +39,11 @@ class CustomAdminSiteOTPRequired(AdminSiteOTPRequired):
         redirect_to = request.POST.get(REDIRECT_FIELD_NAME, request.GET.get(REDIRECT_FIELD_NAME))
         if request.method == "GET" and super(AdminSiteOTPRequiredMixin, self).has_permission(request):
             if not settings.REQUIRE_2FA or request.user.is_verified():
-                index_path = reverse("admin:index", current_app=self.name)
-            else:
-                index_path = reverse("two_factor:setup", current_app=self.name)
-            return HttpResponseRedirect(index_path)
+                return HttpResponseRedirect(reverse("admin:index", current_app=self.name))
+            if not default_device(request.user):
+                return HttpResponseRedirect(reverse("two_factor:setup", current_app=self.name))
+            # 2FA is set up but this session is not verified (logged in through the public login page):
+            # fall through to the two-factor login, which asks for the token.
 
         if not redirect_to or not url_has_allowed_host_and_scheme(url=redirect_to, allowed_hosts=[request.get_host()]):
             redirect_to = resolve_url(settings.LOGIN_REDIRECT_URL)
@@ -139,7 +141,6 @@ urlpatterns = [
     ),
     path("sitemap-<section>.xml", cache_page(ONE_DAY)(sitemap_views.sitemap), {"sitemaps": SITEMAPS}, name="sitemap"),
     path("plan-du-site/", html_sitemap, name="html_sitemap"),
-    path("maintenance-mode/", include("maintenance_mode.urls")),
     path("i18n/", include("django.conf.urls.i18n")),
     path("jsi18n/", cache_page(ONE_HOUR, key_prefix="jsi18n")(JavaScriptCatalog.as_view()), name="javascript-catalog"),
     path("robots.txt", robots_txt),
