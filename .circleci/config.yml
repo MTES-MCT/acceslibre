@@ -69,7 +69,7 @@ jobs:
           name: Install pnpm
           command: |
             sudo corepack enable
-            corepack prepare pnpm@12.26.0 --activate
+            corepack prepare pnpm@12.29.0 --activate
       - restore_cache:
           name: Restore pnpm store
           keys:
