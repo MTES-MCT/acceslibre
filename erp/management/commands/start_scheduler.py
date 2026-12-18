@@ -109,7 +109,10 @@ class Command(BaseCommand):
         schedule.every().day.at("03:05").do(call_command, "export_XML_to_s3_daily")
         schedule.every().hour.do(call_command, "flush_widget_stats")
 
-        if not settings.STAGING:
+        if settings.STAGING:
+            # Short QA delays in recette are expressed in minutes.
+            schedule.every().minutes.do(call_command, "process_erp_transfer_requests")
+        else:
             schedule.every().day.at("00:40").do(call_command, "export_to_datagouv")
             schedule.every(3).hours.do(call_command, "notify_changed_erps", hours=3)
             schedule.every().thursday.at("14:30").do(call_command, "notify_weekly_unpublished_erps")
