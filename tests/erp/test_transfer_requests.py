@@ -497,6 +497,18 @@ class TestProcessErpTransferRequestsCommand:
         assert not mock_mail.called
 
 
+def test_staging_scheduler_processes_transfer_requests_every_minute(mocker, settings):
+    from erp.management.commands.start_scheduler import Command as StartSchedulerCommand
+
+    settings.STAGING = True
+    mock_schedule = mocker.patch("erp.management.commands.start_scheduler.schedule")
+    mock_call_command = mocker.patch("erp.management.commands.start_scheduler.call_command")
+
+    StartSchedulerCommand().setup()
+
+    mock_schedule.every.return_value.minutes.do.assert_any_call(mock_call_command, "process_erp_transfer_requests")
+
+
 def test_transfer_request_status_is_readonly_in_admin():
     from erp.admin import ErpTransferRequestAdmin
 
