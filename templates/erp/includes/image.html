@@ -8,8 +8,10 @@
     {% if request.user.is_staff and erp_can_be_modified %}
         <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--center fr-mt-2w">
             <li>
-                <a href="{% url 'panoramax_remove' erp_slug=erp.slug %}"
-                   class="fr-btn fr-btn--secondary">{% translate "Supprimer l'image" %}</a>
+                <form method="post" action="{% url 'panoramax_remove' erp_slug=erp.slug %}">
+                    {% csrf_token %}
+                    <button type="submit" class="fr-btn fr-btn--secondary">{% translate "Supprimer l'image" %}</button>
+                </form>
             </li>
             <li>
                 <a href="{% url 'panoramax_add' erp_slug=erp.slug %}"
@@ -18,8 +20,10 @@
         </ul>
     {% elif request.user.is_staff %}
         <div class="fr-grid-row fr-grid-row--center fr-my-2w">
-            <a href="{% url 'panoramax_remove' erp_slug=erp.slug %}"
-               class="fr-btn fr-btn--secondary">{% translate "Supprimer l'image" %}</a>
+            <form method="post" action="{% url 'panoramax_remove' erp_slug=erp.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="fr-btn fr-btn--secondary">{% translate "Supprimer l'image" %}</button>
+            </form>
         </div>
     {% elif erp_can_be_modified %}
         <div class="fr-grid-row fr-grid-row--center fr-my-2w">
