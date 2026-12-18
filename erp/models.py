@@ -389,6 +389,7 @@ class ExternalSource(models.Model):
     SOURCE_ANNUAIRE_SANTE = "annuaire-sante"
     SOURCE_PANORAMAX = "panoramax"
     SOURCE_APIDAE = "apidae"
+    SOURCE_DATA_ES = "data_es"
     SOURCE_ED_NAT = "ed_nat"
     SOURCE_CHOICES = (
         (SOURCE_ACCESLIBRE, translate_lazy("Base de données Acceslibre")),
@@ -422,6 +423,7 @@ class ExternalSource(models.Model):
         (SOURCE_ANNUAIRE_SANTE, translate_lazy("Annuaire Santé")),
         (SOURCE_PANORAMAX, translate_lazy("Panoramax")),
         (SOURCE_APIDAE, translate_lazy("Apidae")),
+        (SOURCE_DATA_ES, translate_lazy("Data équipements sportifs")),
         (SOURCE_ED_NAT, translate_lazy("Éducation nationale")),
     )
 

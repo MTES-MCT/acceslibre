@@ -175,6 +175,8 @@ fileignoreconfig:
   checksum: 2103fcae25397a25a95e017aca39aff91b9bf53c1453aeb3a7999265b637a5da
 - filename: contact/migrations/0010_alter_faq_section.py
   checksum: bb51de90f49967e12c18c6cc7b1257558bea090f954e5ac6baf4764d963723e0
+- filename: erp/management/commands/matching_data_es_import_boulodrome.py
+  checksum: c9a5f3cbc14a5974a1fac34439013bf3576603913b57b64d02243e33475952eb
 - filename: tests/core/test_admin_access.py
   checksum: 9abd5cf0e4449e0ef923460617d910c9eff6404085740d2754b62d568217e493
 version: "1.0"
