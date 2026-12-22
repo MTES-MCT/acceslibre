@@ -227,6 +227,77 @@ class TestFrontendErpList:
 
 
 @pytest.mark.django_db
+class TestFrontendLocations:
+    @pytest.fixture(autouse=True)
+    def referential(self, clear_ratelimit_cache):
+        lyon = {"text": "Lyon (69)", "code": "69123", "search_type": "municipality"}
+        rhone = {"text": "Rhône (69)", "code": "69", "search_type": "department"}
+        cache.set("locations:communes:ly", [(" lyon", lyon)])
+        cache.set("locations:departements", [(" rhone", rhone)])
+
+    @pytest.mark.parametrize(
+        "params, expected",
+        [
+            ({"q": "lyon"}, ["Lyon (69)"]),
+            ({"q": "rhone", "departments": "on"}, ["Rhône (69)"]),
+            ({"q": "69", "departments": "on"}, ["Rhône (69)"]),
+            ({"q": "rhone", "departments": "off"}, []),
+            ({"q": "rhone"}, []),
+            ({}, []),
+        ],
+    )
+    def test_search(self, client, params, expected):
+        response = client.get(reverse("front_location_list"), params)
+
+        assert response.status_code == 200
+        assert [result["text"] for result in response.json()["results"]] == expected
+
+    @pytest.mark.parametrize("departments", ["on", "off"])
+    @pytest.mark.parametrize(
+        "q",
+        [
+            "lyon' OR '1'='1",
+            "lyon'; DROP TABLE erp_commune;--",
+            "<script>alert(1)</script>",
+            'lyon"><img src=x onerror=alert(1)>',
+            "lyon\r\nFLUSHALL\r\n",
+            "locations:departements",
+            "lyon\x00 *",
+            "(a+)+$",
+        ],
+    )
+    def test_hostile_query(self, client, django_assert_num_queries, q, departments):
+        url = reverse("front_location_list")
+        client.get(url)  # the maintenance middleware reads its switch in DB, once
+
+        with django_assert_num_queries(0):
+            response = client.get(url, {"q": q, "departments": departments})
+
+        assert response.status_code == 200
+        assert response["Content-Type"] == "application/json"
+        # Either nothing or untouched entries of the referential, the query itself is never sent back
+        assert [result["text"] for result in response.json()["results"]] in ([], ["Lyon (69)"])
+
+    def test_post_not_allowed(self, client):
+        assert client.post(reverse("front_location_list")).status_code == 405
+
+    def test_cross_site_is_rejected(self, client):
+        response = client.get(reverse("front_location_list"), {"q": "lyon"}, HTTP_SEC_FETCH_SITE="cross-site")
+
+        assert response.status_code == 403
+
+    @override_settings(FRONT_SEARCH_LOCATIONS_RATE="1/m", RATELIMIT_ENABLE=True)
+    def test_rate_limited_by_ip(self, client):
+        url = reverse("front_location_list")
+
+        assert client.get(url, {"q": "lyon"}).status_code == 200
+        limited = client.get(url, {"q": "lyon"})
+
+        assert limited.status_code == 429
+        assert limited["Retry-After"] == "60"
+
+
+@pytest.mark.django_db
 class TestFrontendTranslate:
     @pytest.fixture
     def erp(self):

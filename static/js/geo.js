@@ -794,22 +794,17 @@ function updateMap(query, map) {
     .getCoordinate(query)
     .then(function (response) {
       const result = response.results[0]
-      let lat = result.lat
-      let lon = result.lon
-      if (result !== undefined) {
-        map.setView(
-          {
-            lat,
-            lon,
-          },
-          18
-        )
-        const southWest = L.latLng(lat - tenKmInDegrees, lon - tenKmInDegrees)
-        const northEast = L.latLng(lat + tenKmInDegrees, lon + tenKmInDegrees)
-        map.setMaxBounds(L.latLngBounds(southWest, northEast))
+      if (!result) {
+        // Address not found: leave the map where it is, the user can still move it
+        return
       }
+      const { lat, lon } = result
+      map.setView({ lat, lon }, 18)
+      const southWest = L.latLng(lat - tenKmInDegrees, lon - tenKmInDegrees)
+      const northEast = L.latLng(lat + tenKmInDegrees, lon + tenKmInDegrees)
+      map.setMaxBounds(L.latLngBounds(southWest, northEast))
     })
-    .then(function () {
+    .finally(function () {
       mapDomEl.style.opacity = 1
       btnSubmit.removeAttribute('disabled')
     })

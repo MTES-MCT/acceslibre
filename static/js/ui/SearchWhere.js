@@ -1,6 +1,10 @@
 import api from '../api'
 import dom from '../dom'
 import Autocomplete from '@trevoreyre/autocomplete-js'
+import DOMPurify from 'dompurify'
+
+// Suggestions come from external referentials and are inserted as HTML by the autocomplete library
+const toText = (value) => DOMPurify.sanitize(value, { ALLOWED_TAGS: [] })
 
 async function getCommonResults(loc) {
   const AROUND_ME = gettext('Autour de moi')
@@ -93,6 +97,15 @@ function SearchWhere(root) {
       return getCommonResults(loc)
     }
 
+    // Only set when the SEARCH_LOCATIONS_FROM_CACHE switch is active
+    if (input.dataset.locationsUrl) {
+      const locations = await api.searchReferential(value, {
+        url: input.dataset.locationsUrl,
+        departments: input.dataset.autocompleteDepartments,
+      })
+      return locations.length ? locations : (await api.searchLocation(value, loc)).results
+    }
+
     const variants = [
       ...(searchInDepartmentsAllowed ? ['departmentNumber', 'department'] : []),
       'municipality',
@@ -151,8 +164,8 @@ function SearchWhere(root) {
       return `
         <li class="list-group-item a4a-autocomplete-result ${active}" ${props}>
           ${icon ? `<i aria-hidden="true" class="icon icon-${icon}"></i>` : ''}
-          ${text}
-          ${context ? `<small class="text-truncate">${context}</small>` : ''}
+          ${toText(text)}
+          ${context ? `<small class="text-truncate">${toText(context)}</small>` : ''}
         </li>
       `
     },

@@ -164,8 +164,16 @@ async function searchMunicipality(q) {
 }
 
 async function searchAddress(q, loc) {
-  const response = await fetch(getAddressApi(q, loc))
-  const { features } = await response.json()
+  let features = []
+  try {
+    const response = await fetch(getAddressApi(q, loc))
+    // The API rejects some queries, for instance the ones under 3 characters or starting with a symbol
+    if (response.ok) {
+      features = (await response.json()).features
+    }
+  } catch (e) {
+    console.error('address search error', e)
+  }
   let results = features.filter(({ properties: { score } }) => {
     return score > 0.4
   })
@@ -211,6 +219,24 @@ async function searchLocation(q, loc, kind = '') {
   return searchAddress(q, loc)
 }
 
+/**
+ * Communes (and departments) from our own copy of the geo.api.gouv.fr referential. An empty list lets the caller fall
+ * back on the address search, so any error is treated as "nothing found".
+ */
+async function searchReferential(q, { url, departments }) {
+  try {
+    const response = await fetchWithTimeout(`${url}?${new URLSearchParams({ q, departments })}`, { timeout: 3000 })
+    if (!response.ok) {
+      return []
+    }
+    const { results } = await response.json()
+    return results
+  } catch (e) {
+    console.error('referential search error', e)
+    return []
+  }
+}
+
 async function getCoordinate(q) {
   let response = await searchLocation(q)
   return response
@@ -221,5 +247,6 @@ export default {
   loadUserLocation,
   reverseGeocode,
   searchLocation,
+  searchReferential,
   getCoordinate,
 }
