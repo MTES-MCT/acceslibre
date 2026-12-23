@@ -26,7 +26,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as translate_
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django_ratelimit.decorators import ratelimit
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import PermissionDenied, Throttled
@@ -41,6 +41,7 @@ from api.serializers import ErpGeoSerializer
 from core.utils import real_ip_key
 from erp.imports.serializers import TranslateSerializer
 from erp.models import Accessibilite, Erp
+from erp.provider import locations
 from erp.provider.deepl import translate as translator
 
 #: Query parameters our own JS actually sends
@@ -55,6 +56,10 @@ _RATE_PERIODS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
 def _erps_rate(group, request):
     return settings.FRONT_SEARCH_ERPS_RATE
+
+
+def _locations_rate(group, request):
+    return settings.FRONT_SEARCH_LOCATIONS_RATE
 
 
 def _translate_rate(group, request):
@@ -132,6 +137,29 @@ class FrontendErpListView(ListAPIView):
         request._request.GET = params
 
         super().initial(request, *args, **kwargs)
+
+
+@require_GET
+@ratelimit(key=real_ip_key, rate=_locations_rate, method="GET", block=False)
+def search_locations(request):
+    """Communes and départements suggested by SearchWhere.js, from our own copy of the referential.
+
+    Not behind the SEARCH_LOCATIONS_FROM_CACHE switch, which only tells the frontend to call it: the data can then be
+    checked before turning the switch on.
+    """
+    if reject_cross_site(request):
+        return JsonResponse({"detail": translate_("Requête inter-site refusée.")}, status=403)
+
+    if getattr(request, "limited", False):
+        response = JsonResponse(
+            {"detail": translate_("Trop de requêtes, merci de réessayer dans un instant.")},
+            status=429,
+        )
+        response["Retry-After"] = retry_after(settings.FRONT_SEARCH_LOCATIONS_RATE)
+        return response
+
+    with_departements = request.GET.get("departments") == "on"
+    return JsonResponse({"results": locations.search(request.GET.get("q", ""), with_departements)})
 
 
 @require_POST

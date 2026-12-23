@@ -305,6 +305,19 @@ def test_ajout_erp_without_auth(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("url_name", ["search", "contrib_start"])
+@pytest.mark.parametrize("is_active, expected", [(False, ""), (True, "/search/locations/")])
+def test_locations_are_searched_in_our_cache_behind_a_switch(client, url_name, is_active, expected):
+    client.force_login(UserFactory())
+
+    with override_switch("SEARCH_LOCATIONS_FROM_CACHE", is_active):
+        response = client.get(reverse(url_name))
+
+    assert response.status_code == 200
+    assert f'data-locations-url="{expected}"' in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_erp_edit_can_be_contributed(client):
     erp = ErpFactory()
     response = client.get(reverse("contrib_transport", kwargs={"erp_slug": erp.slug}), follow=True)

@@ -237,6 +237,7 @@ CORS_PREFLIGHT_MAX_AGE = 86400
 
 # Per-IP rate limits for the same-origin endpoints our own JS calls
 FRONT_SEARCH_ERPS_RATE = env.str("FRONT_SEARCH_ERPS_RATE", default="120/m")
+FRONT_SEARCH_LOCATIONS_RATE = env.str("FRONT_SEARCH_LOCATIONS_RATE", default="120/m")
 FRONT_SEARCH_PAGE_RATE = env.str("FRONT_SEARCH_PAGE_RATE", default="20/m")
 FRONT_TRANSLATE_RATE = env.str("FRONT_TRANSLATE_RATE", default="10/m")
 

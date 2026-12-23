@@ -122,7 +122,7 @@ fileignoreconfig:
 - filename: contact/views.py
   checksum: 86f7c1e43c38e1cdfb07cd857febcc29f73bad0b43a967e5b4f1c97a5d6b597a
 - filename: api/frontend_views.py
-  checksum: 3fae7116845132010085229fce88b81ab6c3606bbd1defb38e9303b4891b5f7b
+  checksum: 77b8683cccbfc8966877bd67702e9deffce43804d5b7dd3f8dac143bae784ddd
 - filename: tests/api/test_frontend_views.py
   checksum: e7199d262a932765fe2d12004e068020eb20c3f36c8af853ce4280efcedbdc79
 - filename: erp/urls.py
@@ -164,7 +164,7 @@ fileignoreconfig:
 - filename: erp/management/commands/matching_ednat_import_2.py
   checksum: 0a1421539d8f453c430390afd3643ebaf270211be5214f9a9a987d50b5d75f7d
 - filename: core/settings.py
-  checksum: a02c66c3ffec5bff36c546ad2cfb7af394e88b3d27e27e61e69de0a810d37e6f
+  checksum: acb3d9dc7a5ec25aec881da63d89767a371a57922a5d257c0c67b0ad59c7e6ce
 - filename: compte/migrations/0010_auto_20260715_1512.py
   checksum: 07d7f83d71a07be4a34c6ecdb04555ec2563bc456118845a4595af5cbcd5d37f
 - filename: erp/migrations/0198_alter_accessibilite_accueil_personnels.py
@@ -179,4 +179,8 @@ fileignoreconfig:
   checksum: c9a5f3cbc14a5974a1fac34439013bf3576603913b57b64d02243e33475952eb
 - filename: tests/core/test_admin_access.py
   checksum: 9abd5cf0e4449e0ef923460617d910c9eff6404085740d2754b62d568217e493
+- filename: erp/provider/locations.py
+  checksum: ae0994e7966726aad9d5416a0c6148c6b9a90f958aa42946427dfe5434fdd7dc
+- filename: tests/erp/provider/test_locations.py
+  checksum: 7523902d067fbc9be2d449e16db4d02ebddc5db4f65be033eefaf7b2c50f3e0f
 version: "1.0"

@@ -1,6 +1,7 @@
 {% load static %}
 {% load i18n %}
 {% load a4a %}
+{% load waffle_tags %}
 <form class="fr-col-12"
       id="search-form"
       role="search"
@@ -69,6 +70,7 @@
                                    autocomplete="off"
                                    autocapitalize="off"
                                    data-autocomplete-departments="off"
+                                   data-locations-url="{% switch "SEARCH_LOCATIONS_FROM_CACHE" %}{% url 'front_location_list' %}{% endswitch %}"
                                    {% if "where" in request.GET %} value="{{ where|default:request.GET.where }}" {% else %} value="{{ where }}" {% endif %}
                                    name="where"
                                    placeholder="Lyon, 12 rue des prés Nantes">
