@@ -15,6 +15,18 @@ async function getCommonResults(loc) {
   ]
 }
 
+/**
+ * Some communes have the name and the number of their department, for instance "Paris (75)": say which one is which.
+ * This is not added to `text`, which fills the input and is then searched again, and parsed by the backend.
+ */
+function addTypeToHomonyms(results) {
+  const contexts = { department: `(${gettext('département')})`, municipality: `(${gettext('commune')})` }
+  const hasHomonym = ({ text, search_type }) =>
+    results.some((other) => other.text === text && other.search_type !== search_type)
+
+  return results.map((result) => (hasHomonym(result) ? { ...result, context: contexts[result.search_type] } : result))
+}
+
 function SearchWhere(root) {
   const AROUND_ME = gettext('Autour de moi')
   const FRANCE_ENTIERE = gettext('France entière')
@@ -165,13 +177,13 @@ function SearchWhere(root) {
         <li class="list-group-item a4a-autocomplete-result ${active}" ${props}>
           ${icon ? `<i aria-hidden="true" class="icon icon-${icon}"></i>` : ''}
           ${toText(text)}
-          ${context ? `<small class="text-truncate">${toText(context)}</small>` : ''}
+          ${context ? toText(context) : ''}
         </li>
       `
     },
 
     search: async (input) => {
-      const results = await doSearch(input)
+      const results = addTypeToHomonyms(await doSearch(input))
       announceResults(results.length)
       return results
     },
