@@ -16,8 +16,7 @@
     text-transform: capitalize;
   }
   &--long-words {
-    overflow-wrap: break-word;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -203,10 +202,6 @@
 }
 
 .word-break {
-  &--all {
-    word-break: break-all;
-  }
-
   &--word {
     word-break: break-word;
   }

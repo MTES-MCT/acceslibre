@@ -1,7 +1,7 @@
 {% load a4a %}
 {% load i18n %}
 <address class="fr-m-0">
-    <p class="fr-mb-1w word-break--all">
+    <p class="fr-mb-1w text--long-words">
         <span class="fr-pr-1w fr-icon-map-pin-2-line" aria-hidden="true"></span>
         <span class="fr-sr-only">{% translate "Adresse" %}</span>
         <span class="fr-ml-n1-5v">{{ erp.adresse }}</span>
@@ -25,7 +25,7 @@
         </p>
     {% endif %}
     {% if erp.contact_url %}
-        <p class="fr-mb-1w word-break--all">
+        <p class="fr-mb-1w text--long-words">
             <span class="fr-pr-1w fr-icon-mail-line" aria-hidden="true"></span>
             <span class="fr-sr-only">{% translate "Formulaire de contact" %}</span>
             <a class="fr-link fr-ml-n1v"
