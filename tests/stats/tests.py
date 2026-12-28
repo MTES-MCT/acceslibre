@@ -79,8 +79,11 @@ def setup_redis_mock():
 @pytest.mark.django_db
 @patch("stats.matomo.requests.post")
 def test_stats_page(mocked, browser, django_assert_max_num_queries):
+    # Start from a cold cache, otherwise the number of queries depends on the tests run before this one.
+    cache.clear()
     mocked.side_effect = MagicMock(status_code=200, json=lambda: {})
-    with django_assert_max_num_queries(8):
+    # 7 stats queries + 2 waffle switches (MAINTENANCE_MODE in the middleware, RPA in the header)
+    with django_assert_max_num_queries(9):
         browser.visit(reverse("stats_home"))
 
     assert mocked.call_count == 2
